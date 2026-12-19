@@ -52,7 +52,9 @@ SIP: `csr-active-config = 030A0000`. SecureBootModel: Disabled.
 
 **Sleep / risveglio (S0ix)** – Il portatile non ha S3: si usa [S0ixStandby](https://github.com/labrouss/S0ixStandby) di labrouss.
 - Indispensabile `-wex-s0-csb-resync` con WhateverXe, altrimenti lo schermo non torna.
-- Base stabile: `-s0ixwifipm -s0ixpwrbtnwake` (il package arriva a PC8, PC10 non raggiunto).
+- **Risultato attuale:** raggiunge S0i3.0 con **SLP_S0 al 99,9%**, **package PC10 al 99%**, **core CC7 al 99%**;
+  consumo in sleep circa **0,48% di batteria all'ora**.
+- Prima base stabile, ormai superata: `-s0ixwifipm -s0ixpwrbtnwake` (si fermava a PC8). Ora si usano tutti i boot-arg `-s0ix…` elencati sopra.
 - ❌ **Non usare `-s0ixd3`**: al risveglio si blocca (prima il trackpad, poi tutto), soprattutto a batteria.
 - `-s0ixpcidump` da solo è innocuo (solo diagnostica).
 - Kext di supporto: `DeepIdleInputWake.kext` + SSDT-DEEPIDLE, SSDT-PEPFWD, SSDT-LIDWAKE.
@@ -70,11 +72,15 @@ Le transizioni con i tasti sono a scatti: richiesta di funzione per WhateverXe p
 
 **CPU** – CpuTopologyRebuild (`ctrsmt=full`), patch "force HT enabled", `lilucpu=16`, TurboHWP.kext.
 
+## Stato attuale
+
+- Boot di macOS: circa **30 secondi** (prima circa 2 minuti).
+- Dual boot: **Windows compare nel menu di OpenCore** e si avvia normalmente.
+- Sleep: S0i3.0 profondo, consumo circa 0,48%/h (dettagli sopra).
+
 ## Problemi aperti
 
 - Lettore di impronte: non funziona (normale su Hackintosh).
-- Windows installato sullo stesso SSD ma non compare nel menu di OpenCore (`ScanPolicy` è 0; da controllare).
-- Boot di macOS lento (circa 2 minuti).
 
 ## Installare da zero
 
