@@ -1,0 +1,193 @@
+diff -ru kext/TGLDmic/Capture.cpp src/kext/TGLDmic/Capture.cpp
+--- kext/TGLDmic/Capture.cpp	2026-12-17 22:48:18
++++ src/kext/TGLDmic/Capture.cpp	2026-12-17 22:47:45
+@@ -218,6 +218,7 @@
+     auto self = OSDynamicCast(TGLDmic, o);
+     if (!self) return kIOReturnBadArgument;
+     if (!self->serviceMode || (self->platformFamily == kPlatformAlderLake && !self->adlService)) return kIOReturnUnsupported;
++    if (self->adlService && !self->waitForWake()) return kIOReturnNotReady;
+     if (self->adlService && (self->captureQuarantined || self->loaderQuarantined || !self->ready || self->samples < 15)) return kIOReturnNotReady;
+     if (self->adlService && self->startCount) return kIOReturnExclusiveAccess;
+     if (self->startCount++ > 0 && self->streaming) return kIOReturnSuccess;
+diff -ru kext/TGLDmic/EnhancedChecks.hpp src/kext/TGLDmic/EnhancedChecks.hpp
+--- kext/TGLDmic/EnhancedChecks.hpp	2026-12-17 22:48:18
++++ src/kext/TGLDmic/EnhancedChecks.hpp	2026-12-17 22:22:32
+@@ -4,8 +4,10 @@
+ // Pure bounds checks, usable by the kext and host tests.
+ namespace Enhanced {
+ // OEM candidate, not a blanket allowlist for every Alder Lake notebook.
++// Acer A515-57 (1025:1616, upstream reference) and Huawei MateBook D16 (19e5:3e73, untested port).
++constexpr bool adlKnownSubsystem(uint32_t s) { return s == 0x16161025u || s == 0x3e7319e5u; }
+ constexpr bool adlBootCandidate(uint32_t pci, uint32_t subsystem, uint32_t fwBytes, bool optedIn) {
+-    return optedIn && pci == 0x51c88086u && subsystem == 0x16161025u && fwBytes == 525056u;
++    return optedIn && pci == 0x51c88086u && adlKnownSubsystem(subsystem) && fwBytes == 525056u;
+ }
+ constexpr bool idleStream(uint32_t ctl, uint32_t ppctl, uint32_t observed, uint32_t index) {
+     return index < 30 && ctl != UINT32_MAX && ppctl != UINT32_MAX &&
+diff -ru kext/TGLDmic/Info.plist src/kext/TGLDmic/Info.plist
+--- kext/TGLDmic/Info.plist	2026-12-17 22:48:18
++++ src/kext/TGLDmic/Info.plist	2026-12-17 22:47:45
+@@ -15,9 +15,9 @@
+ 	<key>CFBundlePackageType</key>
+ 	<string>KEXT</string>
+ 	<key>CFBundleShortVersionString</key>
+-	<string>0.5.2</string>
++	<string>0.5.5</string>
+ 	<key>CFBundleVersion</key>
+-	<string>0.5.2</string>
++	<string>0.5.5</string>
+ 	<key>IOKitPersonalities</key>
+ 	<dict>
+ 		<key>TGLDmic</key>
+diff -ru kext/TGLDmic/TGLDmic.cpp src/kext/TGLDmic/TGLDmic.cpp
+--- kext/TGLDmic/TGLDmic.cpp	2026-12-17 22:48:18
++++ src/kext/TGLDmic/TGLDmic.cpp	2026-12-17 22:47:45
+@@ -3,6 +3,8 @@
+ #include "EnhancedChecks.hpp"
+ #include "TGLDmicShared.h"
+ #include <IOKit/IOLib.h>
++#include <IOKit/IOMessage.h>
++#include <IOKit/pwr_mgt/RootDomain.h>
+ #include <libkern/version.h>
+ 
+ extern "C" const unsigned int kSofAdlRiSize;
+@@ -295,6 +297,10 @@
+         if (timer && workLoop->addEventSource(timer) == kIOReturnSuccess)
+             timer->setTimeoutMS(kPollMs);
+     }
++    if (adlBootOnly) {
++        if (gate) sleepNotifier = registerPrioritySleepWakeInterest(&TGLDmic::sleepWakeHandler, this);
++        if (!sleepNotifier) { LOG("no sleep notification - DSP use disabled"); bootRequested = adlService = false; }
++    }
+     publish();
+     if (!adlBootOnly || (adlService && gate && timer)) registerService();
+     return true;
+@@ -421,7 +427,7 @@
+     if (self->tryInit() && self->memoryDecoded() && self->inD0())
+         self->snapshot(false);
+     // Phase 2: one boot attempt ~20 s after the controller became usable (AppleHDA settled)
+-    if (self->bootRequested && self->ready && self->bootState == 0 && self->samples * (kPollMs / 1000) >= self->bootDelaySec) {
++    if (self->bootRequested && !self->systemSleeping && self->ready && self->bootState == 0 && self->samples * (kPollMs / 1000) >= self->bootDelaySec) {
+         self->bootDsp();
+         self->publish();
+     }
+@@ -430,11 +436,68 @@
+     if (self->samples < kPollCount) sender->setTimeoutMS(kPollMs);
+     else {
+         if (self->samples == kPollCount) self->logLine("observation finished: used stream mask 0x%08x", self->everRunning);
+-        if (self->serviceMode) { self->watchdog(); self->publish(); sender->setTimeoutMS(10000); }
++        if (self->adlService && self->ready) self->publish();          // no periodic wakeups while idle
++        else if (self->serviceMode) { self->watchdog(); self->publish(); sender->setTimeoutMS(10000); }
+         else self->publish();
+     }
+ }
+ 
++IOReturn TGLDmic::gatedSystemSleep(OSObject *o, void *, void *, void *, void *) {
++    auto self = OSDynamicCast(TGLDmic, o);
++    if (!self) return kIOReturnBadArgument;
++    self->systemSleeping = true;
++    self->systemWaking = false;
++    if (self->adlService && (self->startCount || self->captureOwned || self->adlDspOwned)) {
++        self->LOG("svc: system going to sleep while recording - stopping");
++        self->finishAcerService();
++        self->startCount = 0;
++        self->publish();
++    }
++    return kIOReturnSuccess;
++}
++
++IOReturn TGLDmic::gatedSystemWake(OSObject *o, void *, void *, void *, void *) {
++    auto self = OSDynamicCast(TGLDmic, o);
++    if (!self) return kIOReturnBadArgument;
++    self->systemSleeping = self->systemWaking = false;
++    self->gate->commandWakeup(&self->systemSleeping);
++    return kIOReturnSuccess;
++}
++
++IOReturn TGLDmic::gatedSystemWaking(OSObject *o, void *, void *, void *, void *) {
++    auto self = OSDynamicCast(TGLDmic, o);
++    if (!self) return kIOReturnBadArgument;
++    if (self->systemSleeping) self->systemWaking = true;
++    return kIOReturnSuccess;
++}
++
++// On the gate. coreaudiod restarts recording ~0.2 s after wake, about 2 s before every driver (the HDA
++// one included) is back, and does not retry a refusal. Wait for the end of the wake; commandSleep
++// releases the gate meanwhile. A sleeping or dark-wake system is still refused at once.
++bool TGLDmic::waitForWake() {
++    if (!systemSleeping) return true;
++    if (!systemWaking) return false;
++    LOG("svc: start during wake - waiting");
++    AbsoluteTime deadline;
++    clock_interval_to_deadline(5, kSecondScale, reinterpret_cast<uint64_t *>(&deadline));
++    while (systemSleeping && systemWaking)
++        if (gate->commandSleep(&systemSleeping, deadline, THREAD_UNINT) == THREAD_TIMED_OUT) break;
++    LOG("svc: wake wait over (%s)", systemSleeping ? "not awake" : "awake");
++    return !systemSleeping;
++}
++
++// Runs before drivers are powered down, so the controller and the DSP are still reachable.
++IOReturn TGLDmic::sleepWakeHandler(void *target, void *, UInt32 type, IOService *, void *arg, vm_size_t) {
++    auto self = static_cast<TGLDmic *>(target);
++    if (!self || !self->gate) return kIOReturnUnsupported;
++    if (type == kIOMessageSystemWillSleep) self->gate->runAction(gatedSystemSleep);
++    else if (type == kIOMessageSystemWillPowerOn) self->gate->runAction(gatedSystemWaking);
++    else if (type == kIOMessageSystemWillNotSleep || type == kIOMessageSystemHasPoweredOn) self->gate->runAction(gatedSystemWake);
++    else return kIOReturnUnsupported;
++    if (arg) static_cast<sleepWakeNote *>(arg)->returnValue = 0;      // done, no extra time needed
++    return kIOReturnSuccess;
++}
++
+ IOReturn TGLDmic::gatedShutdown(OSObject *o, void *, void *, void *, void *) {
+     auto self = OSDynamicCast(TGLDmic, o);
+     if (!self) return kIOReturnBadArgument;
+@@ -459,6 +522,7 @@
+         super::stop(provider);
+         return;
+     }
++    if (sleepNotifier) { sleepNotifier->remove(); sleepNotifier = nullptr; }
+     if (gate) gate->runAction(gatedShutdown); else gatedShutdown(this, nullptr, nullptr, nullptr, nullptr);
+     if (pmJoined) { PMstop(); pmJoined = false; }
+     OSSafeReleaseNULL(pmParent);
+diff -ru kext/TGLDmic/TGLDmic.hpp src/kext/TGLDmic/TGLDmic.hpp
+--- kext/TGLDmic/TGLDmic.hpp	2026-12-17 22:48:18
++++ src/kext/TGLDmic/TGLDmic.hpp	2026-12-17 22:47:45
+@@ -163,6 +163,15 @@
+     static IOReturn gatedEnsureBuffers(OSObject *o, void *, void *, void *, void *);
+     static IOReturn gatedShutdown(OSObject *o, void *, void *, void *, void *);
+     static IOReturn gatedPowerLost(OSObject *o, void *, void *, void *, void *);
++    // MateBook port: stop recording before system sleep (HDAUniversal gives us no power callback).
++    IONotifier *sleepNotifier {nullptr};
++    bool systemSleeping {false};
++    bool systemWaking {false};        // WillPowerOn seen, HasPoweredOn still to come
++    bool waitForWake();
++    static IOReturn gatedSystemSleep(OSObject *o, void *, void *, void *, void *);
++    static IOReturn gatedSystemWaking(OSObject *o, void *, void *, void *, void *);
++    static IOReturn gatedSystemWake(OSObject *o, void *, void *, void *, void *);
++    static IOReturn sleepWakeHandler(void *target, void *, UInt32 type, IOService *, void *arg, vm_size_t);
+     // Power management: TGLDmic is a PM child of the HDA PCI device. While a client records we hold
+     // "on" (state 1), so the HDA driver's idle D3 cannot reset the DSP mid-stream.
+     bool pmJoined {false};
+diff -ru kext/TGLDmic/TGLDmicShared.h src/kext/TGLDmic/TGLDmicShared.h
+--- kext/TGLDmic/TGLDmicShared.h	2026-12-17 22:48:18
++++ src/kext/TGLDmic/TGLDmicShared.h	2026-12-17 22:47:45
+@@ -20,5 +20,5 @@
+ };
+ 
+ #define kTGLDmicInterfaceVersion 1
+-#define kTGLDmicVersionString    "0.5.2"   // kept in sync with Info.plist by tools/set-version.sh
++#define kTGLDmicVersionString    "0.5.5"   // kept in sync with Info.plist by tools/set-version.sh
+ // Ring format: S32_LE, 2 (Acer) or 4 (legacy) interleaved channels, 48 kHz. ch0/ch1 = mic pair A, ch2 == ch3 = mic B.
+diff -ru kext/TGLDmic/TGLDmicUserClient.cpp src/kext/TGLDmic/TGLDmicUserClient.cpp
+--- kext/TGLDmic/TGLDmicUserClient.cpp	2026-12-17 22:48:18
++++ src/kext/TGLDmic/TGLDmicUserClient.cpp	2026-12-17 22:22:32
+@@ -74,7 +74,8 @@
+ IOReturn TGLDmicUserClient::sStart(OSObject *target, void *, IOExternalMethodArguments *) {
+     auto self = OSDynamicCast(TGLDmicUserClient, target);
+     if (!self || !self->owner) return kIOReturnNotAttached;
+-    if (self->started) return kIOReturnSuccess;
++    // After a sleep the kernel has stopped the stream: "started" alone is not enough.
++    if (self->started && (!self->owner->adlService || self->owner->streaming)) return kIOReturnSuccess;
+     IOReturn r = self->owner->clientStart();
+     if (r == kIOReturnSuccess) self->started = true;
+     return r;

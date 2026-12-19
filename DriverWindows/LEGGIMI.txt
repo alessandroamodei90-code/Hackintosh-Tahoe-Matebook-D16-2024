@@ -1,0 +1,13 @@
+DRIVER PER L'INSTALLAZIONE DI WINDOWS 11 - Huawei MateBook D16 (i5-12450H)
+Scaricati dal catalogo ufficiale Microsoft Update il 18/12/2026.
+
+WiFi_Intel_24.10.0.4                -> Wi-Fi Intel (PCI 8086:51F0, sub 0074)
+Trackpad_IntelSerialIO_30.100.2629.16 -> controller I2C e GPIO del trackpad (8086:51E8)
+
+DURANTE L'INSTALLAZIONE (schermata della lingua o della scelta del disco):
+  "Carica driver" -> Sfoglia -> chiavetta Ventoy -> DriverWindows -> cartella del Trackpad.
+
+SE ALLA CONFIGURAZIONE INIZIALE MANCANO WI-FI O TRACKPAD:
+  premi Maiusc+F10 e scrivi (D: = lettera della chiavetta, verifica con: dir D:\):
+  pnputil /add-driver D:\DriverWindows\*.inf /subdirs /install
+  poi chiudi la finestra: Wi-Fi e trackpad compaiono dopo qualche secondo.
