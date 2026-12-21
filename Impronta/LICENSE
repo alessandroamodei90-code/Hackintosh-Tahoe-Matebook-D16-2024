@@ -1,0 +1,36 @@
+MIT License
+
+Copyright (c) 2026 alessandroamodei90-code
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---------------------------------------------------------------------------
+Scope: this licence covers the code written for this project (kext/, acpi/,
+tools/, app/, the scripts in this folder, gxfpmoc/src/io/dev_iokit.c,
+gxfpmoc/mac-include/, gxfpmoc/build-mac.sh, match/gxfp_fp.c, match/gxfp_tune.c,
+match/glibshim/, match/build.sh).
+
+Third-party parts keep their own licences:
+  gxfpmoc/                         MIT, Void755 (gxfpmoc/LICENSE)
+  pam/, agent/, match/unlock_d.c   based on MateBookFP, MIT, OctoDevStudios
+                                   (LICENSE-MateBookFP)
+  match/sigfm.c, sigfm.orig.c, sigfm.h, goodix_sift.c, goodix_sift.h
+                                   LGPL-2.1-or-later (match/COPYING.LGPL-2.1)
+Because gxfp_fp links the LGPL matcher, a distributed gxfp_fp binary must
+come with the source of those files (this repository provides it).

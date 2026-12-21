@@ -81,3 +81,6 @@ finger: 0/10 accepted (best impostor score 5, threshold 7).
 
 The kext, the SSDT, the IOKit transport, `gxfp_fp`, the scripts and the app were written for this laptop with the help
 of Claude (Anthropic).
+
+**Licence:** the code written for this project is MIT ([LICENSE](LICENSE)): use it as a base for other laptops with
+Goodix sensors behind an EC mailbox. The third-party parts above keep their own licences (LGPL for the matcher).

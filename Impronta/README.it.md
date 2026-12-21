@@ -74,3 +74,7 @@ Vedi la tabella nel [README in inglese](README.md#credits-and-licences): gxfpmoc
 (OctoDevStudios, MIT, `LICENSE-MateBookFP`), SIGFM / goodix_sift (LGPL-2.1 o successiva, `match/COPYING.LGPL-2.1`),
 gxfp5130-linux di Metrohan (solo come riferimento), mbedTLS (Apache-2.0, scaricato a parte), MacKernelSDK (Acidanthera).
 Kext, SSDT, trasporto IOKit, `gxfp_fp`, script e app sono stati scritti per questo portatile con l'aiuto di Claude (Anthropic).
+
+**Licenza:** il codice scritto per questo progetto è MIT ([LICENSE](LICENSE)): usatelo pure come base per altri
+portatili con sensori Goodix dietro la casella dell'EC. Le parti di terzi qui sopra mantengono le loro licenze
+(LGPL per il matcher).
