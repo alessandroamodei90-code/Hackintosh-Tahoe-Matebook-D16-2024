@@ -22,7 +22,7 @@ SOFTWARE.
 
 ---------------------------------------------------------------------------
 Scope: this licence covers the code written for this project (kext/, acpi/,
-tools/, app/, the scripts in this folder, gxfpmoc/src/io/dev_iokit.c,
+tools/, app/, windows/, the scripts in this folder, gxfpmoc/src/io/dev_iokit.c,
 gxfpmoc/mac-include/, gxfpmoc/build-mac.sh, match/gxfp_fp.c, match/gxfp_tune.c,
 match/glibshim/, match/build.sh).
 

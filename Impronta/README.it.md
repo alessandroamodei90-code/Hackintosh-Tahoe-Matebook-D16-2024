@@ -56,11 +56,19 @@ Impronte registrate, immagini e chiave restano in `/var/db/gxfp` (root, 0700) e 
 - **Sensore bloccato in `locked`** dopo una connessione TLS fallita: risponde solo alla richiesta di stato. Si sblocca
   con lo stesso recupero che il driver Linux fa dopo ogni errore (avviso di alimentazione, sblocco TLS, riavvio del
   microcontrollore); il servizio lo fa da solo, `sblocca-sensore.sh` a mano.
-- **Chiave persa dopo uno spegnimento** (successo una volta): il sensore è ripartito con una chiave sigillata da Windows
-  e la connessione falliva con `INVALID_MAC`. Il servizio riscrive la stessa chiave una volta per accensione
-  (`riscrivi-chiave.sh` a mano). La seconda volta, scritta subito dopo il riavvio del microcontrollore, è sopravvissuta.
-- **Doppio avvio con Windows**: il sensore tiene una sola chiave. Se il driver Goodix di Windows la riscrive, macOS
-  rimette la sua al primo uso e poi Windows potrebbe dover registrare di nuovo il dito. Farli convivere è ancora da fare.
+- **La chiave non si perde allo spegnimento.** Il sensore tiene una sola chiave. Quando non coincideva era appena
+  partito Windows: il driver Goodix non riesce ad aprire il blocco scritto da macOS, quindi genera una chiave nuova e la
+  scrive nel sensore (in quel momento cambia `C:\ProgramData\Goodix\Goodix_Cache.bin`). Poi macOS rimetteva la sua, e così via.
+- **Doppio avvio con Windows, chiave condivisa**: macOS usa la chiave di Windows, così nessuno dei due la riscrive.
+  1. Su macOS: `sudo ./prepara-windows.sh` (sospende la riscrittura automatica), poi avvia Windows e usa Windows Hello
+     una volta (registra di nuovo il dito se lo chiede).
+  2. Su Windows: `windows/estrai-chiave.ps1` (PowerShell, stessa logica di `unseal_bb010002.py` di gxfpmoc) scrive
+     `psk_windows.bin` e una copia di `Goodix_Cache.bin` accanto a sé, per esempio su una chiavetta letta da entrambi.
+  3. Su macOS: `sudo ./importa-chiave-windows.sh <cartella>` prova la chiave senza scrivere, la installa solo se la
+     connessione funziona, tiene da parte quella di macOS e cancella `psk_windows.bin` dalla chiavetta.
+  Dopo un riavvio da macOS il driver di Windows una volta ha avuto bisogno di `pnputil /restart-device "ACPI\GXFP5130\1"`;
+  con la chiave condivisa è ancora da verificare. Disattivate l'Avvio rapido di Windows, così macOS vede la partizione
+  NTFS aggiornata.
 - Stop e riattivazione vanno bene: il kext rifiuta l'accesso durante lo stop e il servizio riapre il sensore al risveglio.
 
 ## Risultati su questo portatile

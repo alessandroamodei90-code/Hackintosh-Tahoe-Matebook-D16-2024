@@ -287,6 +287,7 @@ static int open_sensor_once(struct gxfp_tool *tool)
 
 #define PSK_BLOB	DB_DIR "/bb010002-nuovo.bin"
 #define REPROV_MARK	"/var/run/gxfpd-chiave-riscritta"	/* /var/run is emptied at boot */
+#define NO_REPROV	DB_DIR "/non-riscrivere"	/* set while moving to the Windows key */
 #define ERR_INVALID_MAC	(-0x7180)			/* MBEDTLS_ERR_SSL_INVALID_MAC */
 
 /* Same recovery the Linux driver runs after every error: power notify, TLS unlock, MCU reset.
@@ -338,7 +339,10 @@ static int open_sensor(struct gxfp_tool *tool)
 	if (r >= 0 || r == -ENOENT || r == -EHOSTDOWN || r == -EPERM)
 		return r;	/* ok / no key file / no kext or asleep / no write permission */
 	recover_sensor();
-	if (r == ERR_INVALID_MAC && access(REPROV_MARK, F_OK) != 0) {
+	if (r == ERR_INVALID_MAC && access(NO_REPROV, F_OK) == 0)
+		logf_("chiave diversa nel sensore, riscrittura sospesa (%s): usa importa-chiave-windows.sh%.0d%.0d",
+		      NO_REPROV, 0, 0);
+	else if (r == ERR_INVALID_MAC && access(REPROV_MARK, F_OK) != 0) {
 		int fd, w = reprovision();
 
 		logf_("chiave persa dal sensore (spegnimento?): riscrittura %s%d%.0d",

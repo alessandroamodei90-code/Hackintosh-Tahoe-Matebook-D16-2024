@@ -56,11 +56,18 @@ Fingerprint templates, raw images and the key stay in `/var/db/gxfp` (root, 0700
 - **Sensor stuck in `locked`** after a failed TLS handshake: only the MCU-state query answers. The fix is the same
   recovery the Linux driver runs after every error (power notify, TLS unlock, MCU reset); the daemon does it
   automatically, `sblocca-sensore.sh` does it by hand.
-- **Key lost after a power-off** (seen once): the sensor came back with a Windows-sealed key and TLS failed with
-  `INVALID_MAC`. The daemon re-uploads the same key once per boot when that happens (`riscrivi-chiave.sh` by hand).
-  The second time it was written right after an MCU reset and it survived the power-off.
-- **Windows dual boot**: the sensor holds one key. If the Windows Goodix driver rewrites it, macOS re-uploads its own at
-  the next use, and then Windows may need to re-enroll. Making both share one key is still to do.
+- **The key is not lost at power-off.** The sensor keeps one key. When it did not match, Windows had just started:
+  the Goodix driver cannot open a block written by macOS, so it generates a new key and writes it to the sensor
+  (`C:\ProgramData\Goodix\Goodix_Cache.bin` changes at that moment). macOS then re-uploaded its own, and so on.
+- **Windows dual boot, shared key**: macOS uses the Windows key, so neither system rewrites it.
+  1. On macOS: `sudo ./prepara-windows.sh` (pauses the automatic re-upload), then boot Windows and use Windows Hello
+     once (re-enroll if asked).
+  2. On Windows: `windows/estrai-chiave.ps1` (PowerShell, same logic as gxfpmoc `unseal_bb010002.py`) writes
+     `psk_windows.bin` and a copy of `Goodix_Cache.bin` next to itself, e.g. on a USB stick both systems read.
+  3. On macOS: `sudo ./importa-chiave-windows.sh <folder>` tests the key read-only, installs it only if TLS works,
+     keeps the macOS key aside and deletes `psk_windows.bin` from the stick.
+  After a warm reboot from macOS the Windows driver once needed `pnputil /restart-device "ACPI\GXFP5130\1"`; with the
+  shared key this is still being checked. Turn off Windows Fast Startup so macOS sees the NTFS partition up to date.
 - Sleep/wake is fine: the kext refuses access while asleep and the daemon reopens the sensor on wake.
 
 ## Results on this laptop
