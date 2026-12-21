@@ -85,6 +85,7 @@ SIP: `csr-active-config = 030A0000`. SecureBootModel: Disabled.
 - *Smooth transitions (SmoothBacklight 1.4.0).* A Lilu plugin made for this laptop: it smooths the brightness changes
   macOS makes, which would otherwise jump in steps. It only patches the TGL framebuffer's `bklt` call,
   after checking the bytes are the expected ones. The minimum is about 1% light, so the screen never goes fully dark.
+  Source, tests and the compiled kext: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight).
   Disable it with the `-smbloff` boot arg. It's experimental: tested only with the WhateverXe 0.8.6 in this repo.
 - The macOS brightness bar bounces a little at minimum and maximum: macOS draws it and the cause is unknown.
 

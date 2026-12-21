@@ -83,6 +83,7 @@ SIP: `csr-active-config = 030A0000`. SecureBootModel: Disabled.
 - *Passaggi graduali (SmoothBacklight 1.4.0).* È un plugin Lilu fatto per questo portatile: rende graduali i cambi di
   luminosità decisi da macOS, che altrimenti avvengono a scatti. Modifica solo la chiamata `bklt` del framebuffer TGL,
   dopo aver controllato che i byte siano quelli attesi. Il minimo corrisponde a circa l'1% di luce, quindi lo schermo non si spegne mai del tutto.
+  Sorgenti, test e kext compilato: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight).
   Si disattiva con il boot-arg `-smbloff`. È sperimentale: provato solo con la WhateverXe 0.8.6 di questo repo.
 - La barra della luminosità di macOS rimbalza un po' al minimo e al massimo: la disegna macOS e la causa non è nota.
 
