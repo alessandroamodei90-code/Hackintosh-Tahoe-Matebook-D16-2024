@@ -33,7 +33,9 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `Sensori/` | App nella barra dei menu che mostra CPU, GPU, temperature, consumi (watt) e batteria (compila con `build.sh`) |
 | `Ponte/` | App "Trasferimento file Android" (MTP via USB) |
 | `DriverWindows/` | Driver Wi-Fi e trackpad per installare Windows 11 (istruzioni in `LEGGIMI.txt`) |
-| `Note/` | Richiesta preparata per WhateverXe (transizioni luminosità) |
+| `plugin-SmoothBacklight/` | Sorgenti del plugin Lilu per la luminosità graduale, con test (`build.sh`, serve Lilu SDK), e `leggi-sensore.c` per leggere il sensore di luce |
+| `SSDT-sorgenti/` | Sorgenti `.dsl` di tutti gli SSDT in uso, da aprire con MaciASL |
+| `Note/` | Richiesta preparata per WhateverXe (transizioni luminosità). Superata dal plugin SmoothBacklight, la tengo come riferimento |
 
 I `config_*_prima_del_*.plist` nelle cartelle TurboHWP e MicrofonoDMIC sono i config salvati prima di ogni modifica (anche quelli senza seriali).
 
@@ -57,7 +59,9 @@ SIP: `csr-active-config = 030A0000`. SecureBootModel: Disabled.
 - Prima base stabile, ormai superata: `-s0ixwifipm -s0ixpwrbtnwake` (si fermava a PC8). Ora si usano tutti i boot-arg `-s0ix…` elencati sopra.
 - ❌ **Non usare `-s0ixd3`**: al risveglio si blocca (prima il trackpad, poi tutto), soprattutto a batteria.
 - `-s0ixpcidump` da solo è innocuo (solo diagnostica).
-- Kext di supporto: `DeepIdleInputWake.kext` + SSDT-DEEPIDLE, SSDT-PEPFWD, SSDT-LIDWAKE.
+- Kext di supporto: `DeepIdleInputWake.kext` + SSDT-DEEPIDLE, SSDT-LIDWAKE.
+  SSDT-PEPFWD è stato tolto: S0ixStandby usa già direttamente il dispositivo originale `PEPD`.
+- Prova di una notte a batteria (8 h 17 min, coperchio chiuso): **da 78% a 75%**, circa 0,4%/h, con 11 brevi risvegli di manutenzione di macOS. Risveglio in 2,3 s aprendo il coperchio.
 
 **Audio** – Funziona con `alcid=170` (prima tramite HDAUniversal in /Library/Extensions).
 
@@ -65,8 +69,32 @@ SIP: `csr-active-config = 030A0000`. SecureBootModel: Disabled.
 
 **USB** – Mappa fatta con USBToolBox, ora `USBMap.kext` + `XHCI-unsupported.kext`. UTBDefault non serve più.
 
-**Luminosità** – SSDT-PNLF (`_UID 19`), SSDT-BRT-EC con rename `_Q0A/_Q0B → XQ0A/XQ0B` e BrightnessKeys.kext.
-Le transizioni con i tasti sono a scatti: richiesta di funzione per WhateverXe preparata in `Note/`.
+**Luminosità** – SSDT-PNLF (`_UID 19`), SSDT-BRT-DOS, BrightnessKeys.kext e il plugin **SmoothBacklight.kext**.
+- *Tasti (SSDT-BRT-DOS).* Il BIOS invia Fn+F1/F2 alla scheda grafica (`Notify(DD1F)`) solo se il bit 2 di `DSEN` è attivo
+  e se `DIDX` vale `0x0400`. In Windows li impostano `GFX0._DOS` e il driver grafico, in macOS restano a zero.
+  SSDT-BRT-DOS li imposta all'avvio, solo su macOS, così BrightnessKeys riceve i tasti dalla strada originale del BIOS.
+  Ha sostituito SSDT-BRT-EC e i rename `_Q0A/_Q0B → XQ0A/XQ0B`.
+- *Passaggi graduali (SmoothBacklight 1.4.0).* È un plugin Lilu fatto per questo portatile: rende graduali i cambi di
+  luminosità decisi da macOS, che altrimenti avvengono a scatti. Modifica solo la chiamata `bklt` del framebuffer TGL,
+  dopo aver controllato che i byte siano quelli attesi. Il minimo corrisponde a circa l'1% di luce, quindi lo schermo non si spegne mai del tutto.
+  Si disattiva con il boot-arg `-smbloff`. È sperimentale: provato solo con la WhateverXe 0.8.6 di questo repo.
+- La barra della luminosità di macOS rimbalza un po' al minimo e al massimo: la disegna macOS e la causa non è nota.
+
+**ACPI: confronto con il BIOS originale** – Ogni SSDT e ogni patch sono stati confrontati con le tabelle originali del BIOS
+(DSDT e SSDT 1–18), per tenere solo quello che serve davvero. Si è passati da 6 patch ACPI a **una sola** (`_OSI → XOSI`).
+
+| Tolto | Perché |
+|---|---|
+| SSDT-GPI0 + rename `_STA` | Il BIOS accende già il GPIO (`GPHD = 0`, nome `INTC1055`); VoodooGPIO funziona senza |
+| Rename `PNLF → XNLF` | Nel DSDT `PNLF` è una variabile di un'altra parte, non lo schermo |
+| SSDT-BRT-EC + rename `_Q0A/_Q0B` | Sostituiti da SSDT-BRT-DOS |
+| SSDT-PEPFWD | Inutile: `PEPD` è già visibile a macOS |
+| SSDT-ALSD + rename `_STA` | Il sensore di luce restituisce sempre 60138 lux (valore di riempimento del BIOS): la luminosità automatica non può funzionare |
+| SSDT-TPXX-I2C0 | Vecchia variante del trackpad, era già spenta |
+
+Rimasti di proposito: **XOSI**, perché il BIOS imposta `OSYS` in `PC00._INI` e la usa subito dopo per preparare il trackpad
+(`TPD0._INI`), quindi impostarla più tardi non servirebbe; **SSDT-TPXX-I2C0-GPIO**, perché il trackpad del BIOS (`TPD0`, `BLTP7840`)
+sta sotto `PC00` e non sotto `I2C0`, dove lo cerca VoodooI2C.
 
 **EC / tastiera** – Patch del kernel `AppleACPIEC: skip IBF SCI wait after first timeout` (specifica per 26.7.4 / 25G429: va ricontrollata dopo ogni aggiornamento di macOS).
 
@@ -76,11 +104,16 @@ Le transizioni con i tasti sono a scatti: richiesta di funzione per WhateverXe p
 
 - Boot di macOS: circa **30 secondi** (prima circa 2 minuti).
 - Dual boot: **Windows compare nel menu di OpenCore** e si avvia normalmente.
-- Sleep: S0i3.0 profondo, consumo circa 0,48%/h (dettagli sopra).
+- Sleep: S0i3.0 profondo, consumo circa 0,4%/h, provato per una notte intera a batteria (dettagli sopra).
+- Luminosità: tasti e cursore con passaggi graduali (SmoothBacklight). ACPI semplificata: 13 SSDT e una sola patch.
+- Configurazione aggiornata il 21 dicembre 2026.
 
 ## Problemi aperti
 
 - Lettore di impronte: non funziona (normale su Hackintosh).
+- Sensore di luce: assente nei fatti (vedi sezione ACPI), niente luminosità automatica.
+- Il trackpad non risveglia dallo sleep profondo: usa la barra spaziatrice o apri il coperchio.
+- WhateverXe: stabile solo la **0.8.6**. La 0.8.7 lascia lo schermo nero dopo lo spegnimento del display, la 0.9.0 si blocca.
 
 ## Installare da zero
 
