@@ -67,7 +67,7 @@ Impronte registrate, immagini e chiave restano in `/var/db/gxfp` (root, 0700) e 
   3. Su macOS: `sudo ./importa-chiave-windows.sh <cartella>` prova la chiave senza scrivere, la installa solo se la
      connessione funziona, tiene da parte quella di macOS e cancella `psk_windows.bin` dalla chiavetta.
   Dopo un riavvio da macOS il driver di Windows una volta ha avuto bisogno di `pnputil /restart-device "ACPI\GXFP5130\1"`;
-  con la chiave condivisa è ancora da verificare. Disattivate l'Avvio rapido di Windows, così macOS vede la partizione
+  con la chiave condivisa non serve più: verificato il 21/12/2026, il dito funziona su entrambi i sistemi. Disattivate l'Avvio rapido di Windows, così macOS vede la partizione
   NTFS aggiornata.
 - Stop e riattivazione vanno bene: il kext rifiuta l'accesso durante lo stop e il servizio riapre il sensore al risveglio.
 

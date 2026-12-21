@@ -67,7 +67,7 @@ Fingerprint templates, raw images and the key stay in `/var/db/gxfp` (root, 0700
   3. On macOS: `sudo ./importa-chiave-windows.sh <folder>` tests the key read-only, installs it only if TLS works,
      keeps the macOS key aside and deletes `psk_windows.bin` from the stick.
   After a warm reboot from macOS the Windows driver once needed `pnputil /restart-device "ACPI\GXFP5130\1"`; with the
-  shared key this is still being checked. Turn off Windows Fast Startup so macOS sees the NTFS partition up to date.
+  shared key it is no longer needed: checked on 21 Dec 2026, the finger works on both systems. Turn off Windows Fast Startup so macOS sees the NTFS partition up to date.
 - Sleep/wake is fine: the kext refuses access while asleep and the daemon reopens the sensor on wake.
 
 ## Results on this laptop
