@@ -21,7 +21,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | Audio | Conexant SN6140 (14F1:1F87) su HDA Intel 8086:51C8; microfoni digitali (DMIC) su Intel SST |
 | Wi-Fi / BT | Intel (PCI 8086:51F0) – ForbiddenItlwm + IntelBluetoothFirmware |
 | Trackpad | I2C (VoodooI2C + VoodooI2CHID, GPIO) |
-| Impronte | Goodix GXFP5130 nel tasto di accensione, dietro la casella eSPI dell'EC (non USB) – kext nostro, vedi `Impronta/` |
+| Impronte | Goodix GXFP5130 nel tasto di accensione, dietro la casella eSPI dell'EC (non USB) – kext nostro, vedi [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
 | SMBIOS | MacBookPro16,2 |
 | BIOS | 1.13 – disattivare solo Secure Boot |
 | macOS | Tahoe 26.7.4 (25G429) |
@@ -33,7 +33,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `EFI/` | EFI completa in uso (OpenCore, kext, SSDT, driver, temi). Va copiata così com'è nella partizione EFI |
 | `TurboHWP/` | Sorgenti del kext fatto apposta per il turbo/HWP della CPU (compila con `build.sh`, serve [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), non incluso) |
 | `MicrofonoDMIC/` | Microfono interno: kext + plug-in audio TGLDmic adattati al MateBook (`modifiche_matebook.diff`), script `installa.sh` / `rimuovi.sh`, sorgenti originali in `src/` |
-| `Impronta/` | Lettore d'impronte nel tasto di accensione (Goodix GXFP5130) per `sudo` e la schermata di blocco: kext, SSDT, servizio, modulo PAM, agente di sblocco e app Impronta. Vedi [Impronta/README.it.md](Impronta/README.it.md) |
+| `Impronta/` | Spostato in un repository suo. Lettore d'impronte nel tasto di accensione (Goodix GXFP5130) per `sudo` e la schermata di blocco: kext, SSDT, servizio, modulo PAM, agente di sblocco e app Impronta. Vedi [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
 | `Sensori/` | App nella barra dei menu che mostra CPU, GPU, temperature, consumi (watt) e batteria (compila con `build.sh`) |
 | `Ponte/` | App "Trasferimento file Android" (MTP via USB) |
 | `DriverWindows/` | Come procurarsi i driver Wi-Fi e trackpad per installare Windows 11 (`LEGGIMI.txt`, in italiano e inglese). I file dei driver non sono inclusi |
@@ -110,7 +110,7 @@ sta sotto `PC00` e non sotto `I2C0`, dove lo cerca VoodooI2C.
 GXFP5130.kext gestisce quella casella e SSDT-GXFP espone i tre GPIO del sensore (interrupt, write-done, read-done); sopra gira
 [gxfpmoc](https://github.com/Void755/gxfpmoc) di Void755, portato su macOS. Sblocca `sudo` (PAM) e la schermata di
 blocco, e l'app Impronta aggiunge o toglie le dita. **macOS e Windows usano la stessa chiave del sensore**, così Windows
-Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [Impronta/README.it.md](Impronta/README.it.md).
+Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS).
 
 ## Stato attuale
 
@@ -133,7 +133,7 @@ Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [Impro
 2. Copia `EFI/` nella partizione EFI (chiavetta per provare, poi disco interno).
 3. Rimetti i tuoi dati SMBIOS nel `config.plist` (GenSMBIOS, MacBookPro16,2).
 4. Dopo l'installazione: esegui `MicrofonoDMIC/installa.sh` per il microfono.
-5. Impronte: segui [Impronta/README.it.md](Impronta/README.it.md) (compilazione, registrazione, `sudo`, schermata di blocco, chiave condivisa con Windows).
+5. Impronte: segui [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) (compilazione, registrazione, `sudo`, schermata di blocco, chiave condivisa con Windows).
 6. Per Windows: vedi `DriverWindows/LEGGIMI.txt`.
 
 ## Crediti

@@ -21,7 +21,7 @@ plus the drivers and tools used for Windows 11 in dual boot.
 | Audio | Conexant SN6140 (14F1:1F87) on Intel HDA 8086:51C8; digital microphones (DMIC) on Intel SST |
 | Wi-Fi / BT | Intel (PCI 8086:51F0) – ForbiddenItlwm + IntelBluetoothFirmware |
 | Trackpad | I2C (VoodooI2C + VoodooI2CHID, GPIO) |
-| Fingerprint | Goodix GXFP5130 in the power button, behind the EC eSPI mailbox (not USB) – own kext, see `Impronta/` |
+| Fingerprint | Goodix GXFP5130 in the power button, behind the EC eSPI mailbox (not USB) – own kext, see [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
 | SMBIOS | MacBookPro16,2 |
 | BIOS | 1.13 – only Secure Boot needs to be disabled |
 | macOS | Tahoe 26.7.4 (25G429) |
@@ -35,7 +35,7 @@ Folder and file names are in Italian; this table says what each one is.
 | `EFI/` | The complete EFI in use (OpenCore, kexts, SSDTs, drivers, themes). Copy it as-is to the EFI partition |
 | `TurboHWP/` | Source of a kext made for the CPU's turbo/HWP (build with `build.sh`; needs [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), not included) |
 | `MicrofonoDMIC/` | Internal microphone: TGLDmic kext + audio plug-in adapted to the MateBook (`modifiche_matebook.diff`), `installa.sh` (install) / `rimuovi.sh` (remove) scripts, original sources in `src/` |
-| `Impronta/` | Fingerprint reader in the power button (Goodix GXFP5130) for `sudo` and the lock screen: kext, SSDT, daemon, PAM module, unlock agent and the Impronta app. See [Impronta/README.md](Impronta/README.md) |
+| `Impronta/` | Moved to its own repository. Fingerprint reader in the power button (Goodix GXFP5130) for `sudo` and the lock screen: kext, SSDT, daemon, PAM module, unlock agent and the Impronta app. See [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
 | `Sensori/` | Menu bar app showing CPU, GPU, temperatures, power draw (watts) and battery (build with `build.sh`) |
 | `Ponte/` | "Android file transfer" app (MTP over USB) |
 | `DriverWindows/` | How to get the Wi-Fi and trackpad drivers for installing Windows 11 (`LEGGIMI.txt`, Italian and English). The driver files themselves are not included |
@@ -112,7 +112,7 @@ sits under `PC00`, not under `I2C0` where VoodooI2C looks for it.
 drives that mailbox, and SSDT-GXFP exposes the sensor's three GPIOs (interrupt, write-done, read-done); on top of them runs
 [gxfpmoc](https://github.com/Void755/gxfpmoc) by Void755, ported to macOS. It unlocks `sudo` (PAM) and the lock screen,
 and the Impronta app adds or removes fingers. **macOS and Windows share the same sensor key**, so Windows Hello keeps
-working in dual boot. Details, scripts and credits: [Impronta/README.md](Impronta/README.md).
+working in dual boot. Details, scripts and credits: [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS).
 
 ## Current status
 
@@ -135,7 +135,7 @@ working in dual boot. Details, scripts and credits: [Impronta/README.md](Impront
 2. Copy `EFI/` to the EFI partition (a USB stick to test first, then the internal disk).
 3. Put your own SMBIOS data back in `config.plist` (GenSMBIOS, MacBookPro16,2).
 4. After installing: run `MicrofonoDMIC/installa.sh` for the microphone.
-5. Fingerprint: follow [Impronta/README.md](Impronta/README.md) (build, enroll, `sudo`, lock screen, sharing the key with Windows).
+5. Fingerprint: follow [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) (build, enroll, `sudo`, lock screen, sharing the key with Windows).
 6. For Windows: see `DriverWindows/LEGGIMI.txt`.
 
 ## Credits
