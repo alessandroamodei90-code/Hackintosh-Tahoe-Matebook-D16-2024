@@ -1,8 +1,25 @@
 DRIVER PER L'INSTALLAZIONE DI WINDOWS 11 - Huawei MateBook D16 (i5-12450H)
-Scaricati dal catalogo ufficiale Microsoft Update il 18/12/2026.
+=========================================================================
+(English below)
 
-WiFi_Intel_24.10.0.4                -> Wi-Fi Intel (PCI 8086:51F0, sub 0074)
-Trackpad_IntelSerialIO_30.100.2629.16 -> controller I2C e GPIO del trackpad (8086:51E8)
+I file dei driver non sono inclusi: sono di Intel e Microsoft, e le loro licenze
+potrebbero non consentirne la ridistribuzione. Si scaricano gratis dal catalogo
+ufficiale Microsoft Update: https://www.catalog.update.microsoft.com
+
+Driver usati (scaricati il 18/12/2026):
+
+  Wi-Fi Intel 24.10.0.4
+    dispositivo: PCI 8086:51F0, subsystem 0074
+    cerca nel catalogo: "Intel Wireless 24.10.0.4"
+
+  Intel Serial IO 30.100.2629.16 (controller I2C e GPIO del trackpad)
+    dispositivo: PCI 8086:51E8
+    cerca nel catalogo: "Intel Serial IO 30.100.2629.16"
+
+Il catalogo scarica file .cab: estraili (doppio clic in Windows, oppure
+"expand" o 7-Zip) e mettili sulla chiavetta, in DriverWindows, con questi nomi:
+  DriverWindows\WiFi_Intel_24.10.0.4\
+  DriverWindows\Trackpad_IntelSerialIO_30.100.2629.16\
 
 DURANTE L'INSTALLAZIONE (schermata della lingua o della scelta del disco):
   "Carica driver" -> Sfoglia -> chiavetta Ventoy -> DriverWindows -> cartella del Trackpad.
@@ -11,3 +28,34 @@ SE ALLA CONFIGURAZIONE INIZIALE MANCANO WI-FI O TRACKPAD:
   premi Maiusc+F10 e scrivi (D: = lettera della chiavetta, verifica con: dir D:\):
   pnputil /add-driver D:\DriverWindows\*.inf /subdirs /install
   poi chiudi la finestra: Wi-Fi e trackpad compaiono dopo qualche secondo.
+
+
+DRIVERS FOR INSTALLING WINDOWS 11 - Huawei MateBook D16 (i5-12450H)
+==================================================================
+
+The driver files are not included: they belong to Intel and Microsoft, and their
+licenses may not allow redistribution. They are free to download from the official
+Microsoft Update Catalog: https://www.catalog.update.microsoft.com
+
+Drivers used (downloaded on 18 Dec 2026):
+
+  Intel Wi-Fi 24.10.0.4
+    device: PCI 8086:51F0, subsystem 0074
+    search the catalog for: "Intel Wireless 24.10.0.4"
+
+  Intel Serial IO 30.100.2629.16 (I2C and GPIO controllers for the trackpad)
+    device: PCI 8086:51E8
+    search the catalog for: "Intel Serial IO 30.100.2629.16"
+
+The catalog downloads .cab files: extract them (double-click in Windows, or use
+"expand" or 7-Zip) and put them on the USB stick under DriverWindows, named:
+  DriverWindows\WiFi_Intel_24.10.0.4\
+  DriverWindows\Trackpad_IntelSerialIO_30.100.2629.16\
+
+DURING SETUP (language or disk selection screen):
+  "Load driver" -> Browse -> Ventoy USB stick -> DriverWindows -> the Trackpad folder.
+
+IF WI-FI OR THE TRACKPAD IS MISSING DURING FIRST-TIME SETUP:
+  press Shift+F10 and type (D: = the USB stick's letter, check with: dir D:\):
+  pnputil /add-driver D:\DriverWindows\*.inf /subdirs /install
+  then close the window: Wi-Fi and the trackpad appear after a few seconds.

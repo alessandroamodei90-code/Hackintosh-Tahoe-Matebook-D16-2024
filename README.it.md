@@ -34,7 +34,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `MicrofonoDMIC/` | Microfono interno: kext + plug-in audio TGLDmic adattati al MateBook (`modifiche_matebook.diff`), script `installa.sh` / `rimuovi.sh`, sorgenti originali in `src/` |
 | `Sensori/` | App nella barra dei menu che mostra CPU, GPU, temperature, consumi (watt) e batteria (compila con `build.sh`) |
 | `Ponte/` | App "Trasferimento file Android" (MTP via USB) |
-| `DriverWindows/` | Driver Wi-Fi e trackpad per installare Windows 11 (istruzioni in `LEGGIMI.txt`) |
+| `DriverWindows/` | Come procurarsi i driver Wi-Fi e trackpad per installare Windows 11 (`LEGGIMI.txt`, in italiano e inglese). I file dei driver non sono inclusi |
 | `plugin-SmoothBacklight/` | Sorgenti del plugin Lilu per la luminosità graduale, con test (`build.sh`, serve Lilu SDK), e `leggi-sensore.c` per leggere il sensore di luce |
 | `SSDT-sorgenti/` | Sorgenti `.dsl` di tutti gli SSDT in uso, da aprire con MaciASL |
 | `Note/` | Richiesta preparata per WhateverXe (transizioni luminosità). Superata dal plugin SmoothBacklight, la tengo come riferimento |
@@ -124,3 +124,87 @@ sta sotto `PC00` e non sotto `I2C0`, dove lo cerca VoodooI2C.
 3. Rimetti i tuoi dati SMBIOS nel `config.plist` (GenSMBIOS, MacBookPro16,2).
 4. Dopo l'installazione: esegui `MicrofonoDMIC/installa.sh` per il microfono.
 5. Per Windows: vedi `DriverWindows/LEGGIMI.txt`.
+
+## Crediti
+
+Questo progetto si regge quasi tutto sul lavoro di altri. Grazie a ogni sviluppatore elencato qui.
+Ogni software mantiene la propria licenza: controlla quella di ciascun progetto prima di riutilizzarlo.
+
+### Bootloader e base
+
+| Componente | Autore | A cosa serve |
+|---|---|---|
+| [OpenCore](https://github.com/acidanthera/OpenCorePkg) (OpenCore, OpenRuntime, OpenCanopy, ResetNvramEntry) | Acidanthera | Bootloader, menu di avvio |
+| [OcBinaryData](https://github.com/acidanthera/OcBinaryData) (HfsPlus.efi, temi) | Acidanthera | Driver HFS+, grafica del menu |
+| [Lilu](https://github.com/acidanthera/Lilu) | vit9696, Acidanthera | Base usata dalla maggior parte dei kext |
+| [VirtualSMC](https://github.com/acidanthera/VirtualSMC) + SMCProcessor, SMCBatteryManager | vit9696, usrsse2, Acidanthera | Emulazione SMC, sensori CPU, batteria |
+| [RestrictEvents](https://github.com/acidanthera/RestrictEvents) | vit9696, Acidanthera | Correzioni di sistema |
+| [NVMeFix](https://github.com/acidanthera/NVMeFix) | Acidanthera | Risparmio energetico dell'SSD NVMe |
+| AMFIPass, distribuito con [OpenCore Legacy Patcher](https://github.com/dortania/OpenCore-Legacy-Patcher) | Dhinak G | Compatibilità AMFI |
+
+### Grafica e schermo
+
+| Componente | Autore | A cosa serve |
+|---|---|---|
+| [WhateverXe](https://github.com/b00t0x/WhateverXe) 0.8.6 | b00t0x e collaboratori | Grafica Intel Xe / Alder Lake |
+| [WhateverXe-Graphics](https://github.com/b00t0x/WhateverXe-Graphics) 0.4.6 | b00t0x | Pacchetto grafico di sistema |
+| [WhateverGreen](https://github.com/acidanthera/WhateverGreen) | Acidanthera | Il suo backlight smoother ha ispirato SmoothBacklight |
+| [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) | Acidanthera | Tasti luminosità |
+
+### CPU e risparmio energetico
+
+| Componente | Autore | A cosa serve |
+|---|---|---|
+| [CpuTopologyRebuild](https://github.com/b00t0x/CpuTopologyRebuild) | b00t0x | Topologia dei core ibridi P/E |
+| [IntelHybridCores](https://github.com/rodgod-rr/IntelHybridCores) (MIT) | Rodrigo Lacerda Rangel Santos (rodgod-rr), fork di hchyhchyxh | Base del codice HWP di TurboHWP |
+| [S0ixStandby](https://github.com/labrouss/S0ixStandby) (BSD-3-Clause) | labrouss | Sleep S0ix; da qui vengono SSDT-DEEPIDLE e SSDT-LIDWAKE |
+| DeepIdleInputWake | [agostino64](https://github.com/agostino64), basato su `kern_g15_kbdwake.cpp` di rodgod-rr (WhateverXe #80) | Risveglio da tastiera dal Deep Idle |
+| [ECEnabler](https://github.com/averycblack/ECEnabler) | 1Revenger1 (averycblack) | Accesso all'embedded controller |
+
+### Input, USB, archiviazione
+
+| Componente | Autore | A cosa serve |
+|---|---|---|
+| [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) + [VoodooI2CHID](https://github.com/VoodooI2C/VoodooI2CHID) | Alexandre Daoud e il team VoodooI2C | Trackpad I2C |
+| [VoodooGPIO](https://github.com/VoodooI2C/VoodooGPIO) | CoolStar | Interrupt GPIO del trackpad |
+| [VoodooPS2](https://github.com/acidanthera/VoodooPS2) + [VoodooInput](https://github.com/acidanthera/VoodooInput) | Acidanthera, Kishor Prins e collaboratori | Tastiera, gesti |
+| [USBToolBox](https://github.com/USBToolBox/tool) | Dhinak G | Creazione di USBMap.kext |
+| XHCI-unsupported ([OS-X-USB-Inject-All](https://github.com/RehabMan/OS-X-USB-Inject-All)) | RehabMan | Supporto del controller USB |
+
+### Wi-Fi e Bluetooth
+
+| Componente | Autore | A cosa serve |
+|---|---|---|
+| [itlwm](https://github.com/OpenIntelWireless/itlwm) | zxystd e OpenIntelWireless | Driver Wi-Fi Intel |
+| [IntelBluetoothFirmware](https://github.com/OpenIntelWireless/IntelBluetoothFirmware) | zxystd e OpenIntelWireless | Bluetooth Intel |
+| [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) (GPL-2.0) | retropineaple, basato su AirportItlwm per Tahoe di [laobamac](https://github.com/laobamac) e su itlwm | Wi-Fi con AirDrop (AWDL) |
+| BTLEAdvFixup | [retropineaple](https://github.com/retropineaple) | Advertising Bluetooth LE |
+| BlueToolFixup ([BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM)) | Acidanthera | Correzioni dello stack Bluetooth |
+
+### Audio e microfono
+
+| Componente | Autore | A cosa serve |
+|---|---|---|
+| [TGLDmic](https://github.com/labrouss/TGLDmic) (BSD-3-Clause) | labrouss e collaboratori | Microfono DMIC interno |
+| [TGLDmic-Enhanced](https://github.com/rodrigosalesf/TGLDmic-Enhanced) | rodrigosalesf | Versione adattata qui al MateBook (`MicrofonoDMIC/`) |
+| [Sound Open Firmware](https://github.com/thesofproject/sof-bin), [LatSOFAudio](https://github.com/shubhambanekar/LatSOFAudio) | Progetto SOF e Intel; shubhambanekar | Firmware del DSP e ricerche su cui si basa TGLDmic |
+| HDAUniversal | Olarila | Audio, usato in una configurazione precedente |
+
+### ACPI e strumenti
+
+| Strumento | Autore | A cosa serve |
+|---|---|---|
+| [OpCore Simplify](https://github.com/lzhoang2801/OpCore-Simplify) | lzhoang2801 | Generazione degli SSDT di base (OEM ID `ZPSS`) |
+| [SSDTTime](https://github.com/corpnewt/SSDTTime) | CorpNewt | SSDT-XOSI (OEM ID `CORP`) |
+| [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS), [ProperTree](https://github.com/corpnewt/ProperTree) | CorpNewt | Dati SMBIOS, modifica di config.plist |
+| [MaciASL](https://github.com/acidanthera/MaciASL), [ACPICA iasl](https://github.com/acpica/acpica) | Acidanthera; Intel e il progetto ACPICA | Lettura e compilazione delle tabelle ACPI |
+| [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK) | Acidanthera | Compilazione di TurboHWP e SmoothBacklight |
+| [Ventoy](https://github.com/ventoy/Ventoy) | longpanda | Chiavetta per installare Windows |
+
+### Fatto per questo progetto
+
+SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, USBMap.kext e le app Sensori e Ponte sono stati scritti
+o adattati per questo portatile. Gran parte di quel codice, e il confronto degli SSDT con le tabelle originali del BIOS,
+è stata fatta con l'aiuto di Claude (Anthropic).
+
+Se un tuo lavoro è usato qui e manca o è citato in modo sbagliato, apri una issue e lo correggo.
