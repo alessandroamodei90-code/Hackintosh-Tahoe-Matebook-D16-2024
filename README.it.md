@@ -32,6 +32,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `EFI/` | EFI completa in uso (OpenCore, kext, SSDT, driver, temi). Va copiata così com'è nella partizione EFI |
 | `TurboHWP/` | Sorgenti del kext fatto apposta per il turbo/HWP della CPU (compila con `build.sh`, serve [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), non incluso) |
 | `MicrofonoDMIC/` | Microfono interno: kext + plug-in audio TGLDmic adattati al MateBook (`modifiche_matebook.diff`), script `installa.sh` / `rimuovi.sh`, sorgenti originali in `src/` |
+| `Impronta/` | Lettore d'impronte nel tasto di accensione (Goodix GXFP5130) per `sudo` e la schermata di blocco: kext, SSDT, servizio, modulo PAM, agente di sblocco e app Impronta. Vedi [Impronta/README.it.md](Impronta/README.it.md) |
 | `Sensori/` | App nella barra dei menu che mostra CPU, GPU, temperature, consumi (watt) e batteria (compila con `build.sh`) |
 | `Ponte/` | App "Trasferimento file Android" (MTP via USB) |
 | `DriverWindows/` | Come procurarsi i driver Wi-Fi e trackpad per installare Windows 11 (`LEGGIMI.txt`, in italiano e inglese). I file dei driver non sono inclusi |
@@ -203,7 +204,7 @@ Ogni software mantiene la propria licenza: controlla quella di ciascun progetto 
 
 ### Fatto per questo progetto
 
-SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, USBMap.kext e le app Sensori e Ponte sono stati scritti
+SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, USBMap.kext, le app Sensori e Ponte e il lettore d'impronte Impronta sono stati scritti
 o adattati per questo portatile. Gran parte di quel codice, e il confronto degli SSDT con le tabelle originali del BIOS,
 è stata fatta con l'aiuto di Claude (Anthropic).
 
