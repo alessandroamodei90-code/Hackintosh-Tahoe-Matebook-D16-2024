@@ -110,6 +110,14 @@
 				<key>Path</key>
 				<string>SSDT-LIDWAKE.aml</string>
 			</dict>
+			<dict>
+				<key>Comment</key>
+				<string>Metodi GPIO del lettore impronte per GXFP5130.kext</string>
+				<key>Enabled</key>
+				<true/>
+				<key>Path</key>
+				<string>SSDT-GXFP.aml</string>
+			</dict>
 		</array>
 		<key>Delete</key>
 		<array/>
@@ -800,6 +808,24 @@
 				<key>PlistPath</key>
 				<string>Contents/Info.plist</string>
 			</dict>
+			<dict>
+				<key>Arch</key>
+				<string>x86_64</string>
+				<key>BundlePath</key>
+				<string>GXFP5130.kext</string>
+				<key>Comment</key>
+				<string>Lettore impronte GXFP5130</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/GXFP5130</string>
+				<key>MaxKernel</key>
+				<string></string>
+				<key>MinKernel</key>
+				<string>25.0.0</string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
 		</array>
 		<key>Block</key>
 		<array/>
@@ -1166,7 +1192,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>keepsyms=1 -allow3d -igfxdvmt -disablegfxfirmware -btleadv ctrsmt=full -wex-s0-csb-resync -wex-d13-dc9-pwroff -s0ixgpureset -s0ixpwrbtnwake -s0ixwifipm -s0ixlpssd3 -s0ixacnortc -s0ixecwake -s0ixclkpm -s0ixhdapm -s0ixtpmidle alcid=170 lilucpu=16 -tgldmicadlsvc</string>
+				<string>keepsyms=1 -allow3d -igfxdvmt -disablegfxfirmware -btleadv ctrsmt=full -wex-s0-csb-resync -wex-d13-dc9-pwroff -s0ixgpureset -s0ixpwrbtnwake -s0ixwifipm -s0ixlpssd3 -s0ixacnortc -s0ixecwake -s0ixclkpm -s0ixhdapm -s0ixtpmidle alcid=170 lilucpu=16 -tgldmicadlsvc -gxfpwrite</string>
 				<key>csr-active-config</key>
 				<data>
 				AwoAAA==

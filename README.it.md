@@ -21,6 +21,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | Audio | Conexant SN6140 (14F1:1F87) su HDA Intel 8086:51C8; microfoni digitali (DMIC) su Intel SST |
 | Wi-Fi / BT | Intel (PCI 8086:51F0) – ForbiddenItlwm + IntelBluetoothFirmware |
 | Trackpad | I2C (VoodooI2C + VoodooI2CHID, GPIO) |
+| Impronte | Goodix GXFP5130 nel tasto di accensione, dietro la casella eSPI dell'EC (non USB) – kext nostro, vedi `Impronta/` |
 | SMBIOS | MacBookPro16,2 |
 | BIOS | 1.13 – disattivare solo Secure Boot |
 | macOS | Tahoe 26.7.4 (25G429) |
@@ -48,8 +49,10 @@ I `config_*_prima_del_*.plist` nelle cartelle TurboHWP e MicrofonoDMIC sono i co
 keepsyms=1 -allow3d -igfxdvmt -disablegfxfirmware -btleadv ctrsmt=full
 -wex-s0-csb-resync -wex-d13-dc9-pwroff
 -s0ixgpureset -s0ixpwrbtnwake -s0ixwifipm -s0ixlpssd3 -s0ixacnortc -s0ixecwake -s0ixclkpm -s0ixhdapm -s0ixtpmidle
-alcid=170 lilucpu=16 -tgldmicadlsvc
+alcid=170 lilucpu=16 -tgldmicadlsvc -gxfpwrite
 ```
+
+`-gxfpwrite` permette a GXFP5130.kext di scrivere nel sensore (serve al servizio delle impronte); senza, il kext legge soltanto.
 
 SIP: `csr-active-config = 030A0000`. SecureBootModel: Disabled.
 
@@ -103,17 +106,23 @@ sta sotto `PC00` e non sotto `I2C0`, dove lo cerca VoodooI2C.
 
 **CPU** – CpuTopologyRebuild (`ctrsmt=full`), patch "force HT enabled", `lilucpu=16`, TurboHWP.kext.
 
+**Lettore d'impronte** – Il Goodix GXFP5130 non è un dispositivo USB: comunica attraverso la casella eSPI dell'EC.
+GXFP5130.kext gestisce quella casella e SSDT-GXFP espone i tre GPIO del sensore (interrupt, write-done, read-done); sopra gira
+[gxfpmoc](https://github.com/Void755/gxfpmoc) di Void755, portato su macOS. Sblocca `sudo` (PAM) e la schermata di
+blocco, e l'app Impronta aggiunge o toglie le dita. **macOS e Windows usano la stessa chiave del sensore**, così Windows
+Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [Impronta/README.it.md](Impronta/README.it.md).
+
 ## Stato attuale
 
 - Boot di macOS: circa **30 secondi** (prima circa 2 minuti).
 - Dual boot: **Windows compare nel menu di OpenCore** e si avvia normalmente.
+- Impronta: `sudo` e schermata di blocco con il dito su macOS, Windows Hello su Windows, stessa chiave del sensore.
 - Sleep: S0i3.0 profondo, consumo circa 0,4%/h, provato per una notte intera a batteria (dettagli sopra).
-- Luminosità: tasti e cursore con passaggi graduali (SmoothBacklight). ACPI semplificata: 13 SSDT e una sola patch.
+- Luminosità: tasti e cursore con passaggi graduali (SmoothBacklight). ACPI semplificata: 14 SSDT (13 + SSDT-GXFP per il lettore d'impronte) e una sola patch.
 - Configurazione aggiornata il 21 dicembre 2026.
 
 ## Problemi aperti
 
-- Lettore di impronte: non funziona (normale su Hackintosh).
 - Sensore di luce: assente nei fatti (vedi sezione ACPI), niente luminosità automatica.
 - Il trackpad non risveglia dallo sleep profondo: usa la barra spaziatrice o apri il coperchio.
 - WhateverXe: stabile solo la **0.8.6**. La 0.8.7 lascia lo schermo nero dopo lo spegnimento del display, la 0.9.0 si blocca.
@@ -124,7 +133,8 @@ sta sotto `PC00` e non sotto `I2C0`, dove lo cerca VoodooI2C.
 2. Copia `EFI/` nella partizione EFI (chiavetta per provare, poi disco interno).
 3. Rimetti i tuoi dati SMBIOS nel `config.plist` (GenSMBIOS, MacBookPro16,2).
 4. Dopo l'installazione: esegui `MicrofonoDMIC/installa.sh` per il microfono.
-5. Per Windows: vedi `DriverWindows/LEGGIMI.txt`.
+5. Impronte: segui [Impronta/README.it.md](Impronta/README.it.md) (compilazione, registrazione, `sudo`, schermata di blocco, chiave condivisa con Windows).
+6. Per Windows: vedi `DriverWindows/LEGGIMI.txt`.
 
 ## Crediti
 
