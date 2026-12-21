@@ -37,7 +37,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `Sensori/` | App nella barra dei menu che mostra CPU, GPU, temperature, consumi (watt) e batteria (compila con `build.sh`) |
 | `Ponte/` | App "Trasferimento file Android" (MTP via USB) |
 | `DriverWindows/` | Come procurarsi i driver Wi-Fi e trackpad per installare Windows 11 (`LEGGIMI.txt`, in italiano e inglese). I file dei driver non sono inclusi |
-| `plugin-SmoothBacklight/` | Sorgenti del plugin Lilu per la luminosità graduale, con test (`build.sh`, serve Lilu SDK), e `leggi-sensore.c` per leggere il sensore di luce |
+| `plugin-SmoothBacklight/` | Spostato in un repository suo: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (plugin Lilu per la luminosità graduale, con test e lettore del sensore di luce) |
 | `SSDT-sorgenti/` | Sorgenti `.dsl` di tutti gli SSDT in uso, da aprire con MaciASL |
 | `Note/` | Richiesta preparata per WhateverXe (transizioni luminosità). Superata dal plugin SmoothBacklight, la tengo come riferimento |
 

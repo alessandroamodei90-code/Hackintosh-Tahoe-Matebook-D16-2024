@@ -39,7 +39,7 @@ Folder and file names are in Italian; this table says what each one is.
 | `Sensori/` | Menu bar app showing CPU, GPU, temperatures, power draw (watts) and battery (build with `build.sh`) |
 | `Ponte/` | "Android file transfer" app (MTP over USB) |
 | `DriverWindows/` | How to get the Wi-Fi and trackpad drivers for installing Windows 11 (`LEGGIMI.txt`, Italian and English). The driver files themselves are not included |
-| `plugin-SmoothBacklight/` | Source of the Lilu plugin for smooth brightness changes, with tests (`build.sh`, needs the Lilu SDK), and `leggi-sensore.c` to read the ambient light sensor |
+| `plugin-SmoothBacklight/` | Moved to its own repository: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (Lilu plugin for smooth brightness changes, with tests and the light sensor reader) |
 | `SSDT-sorgenti/` | `.dsl` sources of every SSDT in use, to open with MaciASL |
 | `Note/` | A feature request prepared for WhateverXe (brightness transitions). Superseded by the SmoothBacklight plugin, kept for reference |
 
