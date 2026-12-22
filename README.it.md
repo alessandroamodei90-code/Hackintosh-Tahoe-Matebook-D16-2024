@@ -39,6 +39,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `DriverWindows/` | Come procurarsi i driver Wi-Fi e trackpad per installare Windows 11 (`LEGGIMI.txt`, in italiano e inglese). I file dei driver non sono inclusi |
 | `plugin-SmoothBacklight/` | Spostato in un repository suo: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (plugin Lilu per la luminosità graduale, con test e lettore del sensore di luce) |
 | Limite di ricarica | Progetto separato: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext e app nella barra dei menu per impostare il limite di ricarica da macOS). La EFI qui contiene già il kext; l'app si compila da quel repository |
+| Percentuale reale | Progetto separato: [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale) (kext che impedisce a macOS di "allungare" la percentuale della batteria). La EFI qui lo contiene |
 | `SMCBatteryManager-fix/` | Perché macOS poteva mostrare la batteria all'1% per qualche secondo, e la modifica di un byte usata nella EFI qui (in inglese) |
 | `SSDT-sorgenti/` | Sorgenti `.dsl` di tutti gli SSDT in uso, da aprire con MaciASL |
 | `Note/` | Richiesta preparata per WhateverXe (transizioni luminosità). Superata dal plugin SmoothBacklight, la tengo come riferimento |
@@ -90,7 +91,7 @@ SIP: `csr-active-config = 030A0000`. SecureBootModel: Disabled.
 - La barra della luminosità di macOS rimbalza un po' al minimo e al massimo: la disegna macOS e la causa non è nota.
 
 **ACPI: confronto con il BIOS originale** – Ogni SSDT e ogni patch sono stati confrontati con le tabelle originali del BIOS
-(DSDT e SSDT 1–18), per tenere solo quello che serve davvero. Si è passati da 6 patch ACPI a **una sola** (`_OSI → XOSI`).
+(DSDT e SSDT 1–18), per tenere solo quello che serve davvero. Si è passati da 6 patch ACPI a **una sola** (`_OSI → XOSI`); i tre rename della batteria per SSDT-BATT sono stati aggiunti dopo.
 
 | Tolto | Perché |
 |---|---|
@@ -105,7 +106,16 @@ Rimasti di proposito: **XOSI**, perché il BIOS imposta `OSYS` in `PC00._INI` e 
 (`TPD0._INI`), quindi impostarla più tardi non servirebbe; **SSDT-TPXX-I2C0-GPIO**, perché il trackpad del BIOS (`TPD0`, `BLTP7840`)
 sta sotto `PC00` e non sotto `I2C0`, dove lo cerca VoodooI2C.
 
-**EC / tastiera** – Patch del kernel `AppleACPIEC: skip IBF SCI wait after first timeout` (specifica per 26.7.4 / 25G429: va ricontrollata dopo ogni aggiornamento di macOS).
+**Lettura della batteria (SSDT-BATT)** – A volte la batteria spariva all'avvio e il portatile risultava attaccato alla corrente.
+`AppleACPIEC` di Apple rifiuta le letture EC più larghe di 8 bit; ECEnabler lo corregge con un aggancio, che però su questo
+portatile a volte mancava pur con il kext caricato (il perché esatto non è noto). **SSDT-BATT** lo sostituisce: riscrive i tre
+metodi batteria del BIOS (`_BIX`, `_BST`, `ECBM`) in modo che ogni valore sia letto un byte alla volta, con tre rename ACPI, e
+solo su macOS. Non dipende dalla versione di macOS. È scritto per il **BIOS 1.13**: dopo un aggiornamento del BIOS va riacceso
+ECEnabler e vanno ricontrollate le tabelle. ECEnabler.kext è ancora nella EFI, disattivato.
+
+**Attesa EC all'avvio** – Patch del kernel `AppleACPIEC: no SCI wait for IBF`: un interrupt che su questo EC non arriva mai
+costava un secondo (attesa massima da 1001 ms a 2 ms). È specifica per 26.7.5 / 25G450; su un'altra versione semplicemente
+non si applica. La vecchia patch `skip IBF SCI wait after first timeout` resta, disattivata.
 
 **CPU** – CpuTopologyRebuild (`ctrsmt=full`), patch "force HT enabled", `lilucpu=16`, TurboHWP.kext.
 
@@ -128,9 +138,10 @@ Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [GXFP5
 - Dual boot: **Windows compare nel menu di OpenCore** e si avvia normalmente.
 - Impronta: `sudo` e schermata di blocco con il dito su macOS, Windows Hello su Windows, stessa chiave del sensore.
 - Sleep: S0i3.0 profondo, consumo circa 0,4%/h, provato per una notte intera a batteria (dettagli sopra).
-- Luminosità: tasti e cursore con passaggi graduali (SmoothBacklight). ACPI semplificata: 14 SSDT (13 + SSDT-GXFP per il lettore d'impronte) e una sola patch.
-- Limite di ricarica: si imposta da macOS (70%, 80%, 100% o personalizzato) e resta dopo un riavvio. Non verificato dopo lo stop.
+- Luminosità: tasti e cursore con passaggi graduali (SmoothBacklight). ACPI semplificata: 15 SSDT (13 + SSDT-GXFP per il lettore d'impronte + SSDT-BATT per la batteria) e quattro patch ACPI (`_OSI → XOSI` e i tre rename della batteria).
+- Limite di ricarica: si imposta da macOS (70%, 80%, 100% o personalizzato) e resta dopo un riavvio. Resta anche dopo lo stop col coperchio.
 - Lilu, VirtualSMC, SMCProcessor e SMCBatteryManager ora sono versioni RELEASE (erano DEBUG), stesse versioni.
+- Batteria: letta tramite SSDT-BATT con ECEnabler spento; controllata dopo l'avvio e dopo lo stop col coperchio con alimentatore staccato (un giorno di prove). Windows non controllato con questa modifica.
 - Configurazione aggiornata il 22 dicembre 2026.
 
 ## Problemi aperti
@@ -183,7 +194,7 @@ Ogni software mantiene la propria licenza: controlla quella di ciascun progetto 
 | [IntelHybridCores](https://github.com/rodgod-rr/IntelHybridCores) (MIT) | Rodrigo Lacerda Rangel Santos (rodgod-rr), fork di hchyhchyxh | Base del codice HWP di TurboHWP |
 | [S0ixStandby](https://github.com/labrouss/S0ixStandby) (BSD-3-Clause) | labrouss | Sleep S0ix; da qui vengono SSDT-DEEPIDLE e SSDT-LIDWAKE |
 | DeepIdleInputWake | [agostino64](https://github.com/agostino64), basato su `kern_g15_kbdwake.cpp` di rodgod-rr (WhateverXe #80) | Risveglio da tastiera dal Deep Idle |
-| [ECEnabler](https://github.com/averycblack/ECEnabler) | 1Revenger1 (averycblack) | Accesso all'embedded controller |
+| [ECEnabler](https://github.com/averycblack/ECEnabler) | 1Revenger1 (averycblack) | Accesso all'embedded controller (ora disattivato, sostituito da SSDT-BATT) |
 
 ### Input, USB, archiviazione
 
@@ -227,7 +238,7 @@ Ogni software mantiene la propria licenza: controlla quella di ciascun progetto 
 
 ### Fatto per questo progetto
 
-SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, le app Sensori e Trasferimento file Android e il lettore d'impronte Impronta sono stati scritti
+SmoothBacklight, SSDT-BRT-DOS, SSDT-BATT, PercentualeReale, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, le app Sensori e Trasferimento file Android e il lettore d'impronte Impronta sono stati scritti
 o adattati per questo portatile. Gran parte di quel codice, e il confronto degli SSDT con le tabelle originali del BIOS,
 è stata fatta con l'aiuto di Claude (Anthropic).
 

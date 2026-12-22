@@ -41,6 +41,7 @@ Folder and file names are in Italian; this table says what each one is.
 | `DriverWindows/` | How to get the Wi-Fi and trackpad drivers for installing Windows 11 (`LEGGIMI.txt`, Italian and English). The driver files themselves are not included |
 | `plugin-SmoothBacklight/` | Moved to its own repository: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (Lilu plugin for smooth brightness changes, with tests and the light sensor reader) |
 | Battery charge limit | Separate project: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext and menu bar app to set the charge limit from macOS). The EFI here already includes the kext; the app is built from that repository |
+| Real battery percentage | Separate project: [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale) (kext that stops macOS stretching the battery percentage). The EFI here includes it |
 | `SMCBatteryManager-fix/` | Why macOS could show 1% battery for a few seconds, and the one-byte patch used in the EFI here |
 | `SSDT-sorgenti/` | `.dsl` sources of every SSDT in use, to open with MaciASL |
 | `Note/` | A feature request prepared for WhateverXe (brightness transitions). Superseded by the SmoothBacklight plugin, kept for reference |
@@ -92,7 +93,7 @@ SIP: `csr-active-config = 030A0000`. SecureBootModel: Disabled.
 - The macOS brightness bar bounces a little at minimum and maximum: macOS draws it and the cause is unknown.
 
 **ACPI: compared with the original BIOS** – Every SSDT and patch was compared with the BIOS's original tables
-(DSDT and SSDT 1–18), to keep only what is really needed. ACPI patches went from 6 to **just one** (`_OSI → XOSI`).
+(DSDT and SSDT 1–18), to keep only what is really needed. ACPI patches went from 6 to **just one** (`_OSI → XOSI`); the three battery renames for SSDT-BATT were added later.
 
 | Removed | Why |
 |---|---|
@@ -107,7 +108,16 @@ Kept on purpose: **XOSI**, because the BIOS sets `OSYS` in `PC00._INI` and uses 
 (`TPD0._INI`), so setting it later wouldn't help; **SSDT-TPXX-I2C0-GPIO**, because the BIOS trackpad (`TPD0`, `BLTP7840`)
 sits under `PC00`, not under `I2C0` where VoodooI2C looks for it.
 
-**EC / keyboard** – Kernel patch `AppleACPIEC: skip IBF SCI wait after first timeout` (specific to 26.7.4 / 25G429: recheck it after every macOS update).
+**Battery reading (SSDT-BATT)** – The battery sometimes disappeared at boot and the laptop looked plugged in. Apple's
+`AppleACPIEC` refuses EC reads wider than 8 bits; ECEnabler fixes that with a hook, but on this laptop the hook was sometimes
+missing although the kext was loaded (why exactly is not known). **SSDT-BATT** replaces it: it rewrites the three BIOS
+battery methods (`_BIX`, `_BST`, `ECBM`) so that every value is read one byte at a time, using three ACPI renames, and only on
+macOS. It does not depend on the macOS version. It is written for **BIOS 1.13**: after a BIOS update, turn ECEnabler back on
+and check the tables again. ECEnabler.kext is still in the EFI, disabled.
+
+**EC wait at boot** – Kernel patch `AppleACPIEC: no SCI wait for IBF`: an interrupt that never comes on this EC cost one second
+(longest EC wait from 1001 ms to 2 ms). It is specific to 26.7.5 / 25G450; on another build it simply does not apply.
+The older `skip IBF SCI wait after first timeout` patch is kept, disabled.
 
 **CPU** – CpuTopologyRebuild (`ctrsmt=full`), "force HT enabled" patch, `lilucpu=16`, TurboHWP.kext.
 
@@ -130,9 +140,10 @@ working in dual boot. Details, scripts and credits: [GXFP5130-macOS](https://git
 - Dual boot: **Windows shows up in the OpenCore menu** and boots normally.
 - Fingerprint: `sudo` and the lock screen with the finger on macOS, Windows Hello on Windows, same sensor key.
 - Sleep: deep S0i3.0, about 0.4%/h, tested for a whole night on battery (details above).
-- Brightness: keys and slider with smooth transitions (SmoothBacklight). Simplified ACPI: 14 SSDTs (13 + SSDT-GXFP for the fingerprint reader) and a single patch.
-- Battery charge limit: set from macOS (70%, 80%, 100% or custom), kept across a restart. Not checked after sleep.
+- Brightness: keys and slider with smooth transitions (SmoothBacklight). Simplified ACPI: 15 SSDTs (13 + SSDT-GXFP for the fingerprint reader + SSDT-BATT for the battery) and four ACPI patches (`_OSI → XOSI` and the three battery renames).
+- Battery charge limit: set from macOS (70%, 80%, 100% or custom), kept across a restart. Still set after lid sleep.
 - Lilu, VirtualSMC, SMCProcessor and SMCBatteryManager are now RELEASE builds (they were DEBUG), same versions.
+- Battery: read through SSDT-BATT with ECEnabler off; checked after boot and after lid sleep with the charger unplugged (one day of testing). Windows not checked with this change.
 - Configuration updated on 22 December 2026.
 
 ## Known issues
@@ -185,7 +196,7 @@ All their software keeps its own license; check each project before reusing it.
 | [IntelHybridCores](https://github.com/rodgod-rr/IntelHybridCores) (MIT) | Rodrigo Lacerda Rangel Santos (rodgod-rr), fork by hchyhchyxh | Base of the HWP code in TurboHWP |
 | [S0ixStandby](https://github.com/labrouss/S0ixStandby) (BSD-3-Clause) | labrouss | S0ix sleep; SSDT-DEEPIDLE and SSDT-LIDWAKE come from it |
 | DeepIdleInputWake | [agostino64](https://github.com/agostino64), based on `kern_g15_kbdwake.cpp` by rodgod-rr (WhateverXe #80) | Keyboard wake from Deep Idle |
-| [ECEnabler](https://github.com/averycblack/ECEnabler) | 1Revenger1 (averycblack) | Embedded controller access |
+| [ECEnabler](https://github.com/averycblack/ECEnabler) | 1Revenger1 (averycblack) | Embedded controller access (now disabled, replaced by SSDT-BATT) |
 
 ### Input, USB, storage
 
@@ -229,7 +240,7 @@ All their software keeps its own license; check each project before reusing it.
 
 ### Made for this project
 
-SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, the Sensori app, the Trasferimento file Android app and the Impronta fingerprint stack were written
+SmoothBacklight, SSDT-BRT-DOS, SSDT-BATT, PercentualeReale, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, the Sensori app, the Trasferimento file Android app and the Impronta fingerprint stack were written
 or adapted for this laptop. Much of that code, and the comparison of the SSDTs with the original BIOS tables,
 was done with the help of Claude (Anthropic).
 
