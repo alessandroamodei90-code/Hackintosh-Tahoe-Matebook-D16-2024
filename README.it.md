@@ -39,6 +39,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `DriverWindows/` | Come procurarsi i driver Wi-Fi e trackpad per installare Windows 11 (`LEGGIMI.txt`, in italiano e inglese). I file dei driver non sono inclusi |
 | `plugin-SmoothBacklight/` | Spostato in un repository suo: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (plugin Lilu per la luminosità graduale, con test e lettore del sensore di luce) |
 | Limite di ricarica | Progetto separato: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext e app nella barra dei menu per impostare il limite di ricarica da macOS). La EFI qui contiene già il kext; l'app si compila da quel repository |
+| `SMCBatteryManager-fix/` | Perché macOS poteva mostrare la batteria all'1% per qualche secondo, e la modifica di un byte usata nella EFI qui (in inglese) |
 | `SSDT-sorgenti/` | Sorgenti `.dsl` di tutti gli SSDT in uso, da aprire con MaciASL |
 | `Note/` | Richiesta preparata per WhateverXe (transizioni luminosità). Superata dal plugin SmoothBacklight, la tengo come riferimento |
 
@@ -111,6 +112,10 @@ sta sotto `PC00` e non sotto `I2C0`, dove lo cerca VoodooI2C.
 **Limite di ricarica** – SogliaBatteria.kext chiama il metodo del BIOS dietro l'interfaccia WMI di Huawei (`\_SB.WMI1`, `WMAA`) per
 leggere e impostare le soglie di ricarica; un'app nella barra dei menu offre i preset. All'avvio legge soltanto. Dettagli: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria).
 
+**Batteria all'1% per un momento** – SMCBatteryManager 1.3.8 azzera i suoi valori per qualche millisecondo quando la batteria diventa piena o
+comincia a scaricarsi; se macOS li legge proprio allora, mostra 1%. La EFI contiene la versione RELEASE ufficiale con un byte
+cambiato. Dettagli ed effetto collaterale: [SMCBatteryManager-fix](SMCBatteryManager-fix/README.md).
+
 **Lettore d'impronte** – Il Goodix GXFP5130 non è un dispositivo USB: comunica attraverso la casella eSPI dell'EC.
 GXFP5130.kext gestisce quella casella e SSDT-GXFP espone i tre GPIO del sensore (interrupt, write-done, read-done); sopra gira
 [gxfpmoc](https://github.com/Void755/gxfpmoc) di Void755, portato su macOS. Sblocca `sudo` (PAM) e la schermata di
@@ -125,6 +130,7 @@ Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [GXFP5
 - Sleep: S0i3.0 profondo, consumo circa 0,4%/h, provato per una notte intera a batteria (dettagli sopra).
 - Luminosità: tasti e cursore con passaggi graduali (SmoothBacklight). ACPI semplificata: 14 SSDT (13 + SSDT-GXFP per il lettore d'impronte) e una sola patch.
 - Limite di ricarica: si imposta da macOS (70%, 80%, 100% o personalizzato) e resta dopo un riavvio. Non verificato dopo lo stop.
+- Lilu, VirtualSMC, SMCProcessor e SMCBatteryManager ora sono versioni RELEASE (erano DEBUG), stesse versioni.
 - Configurazione aggiornata il 22 dicembre 2026.
 
 ## Problemi aperti
@@ -155,7 +161,7 @@ Ogni software mantiene la propria licenza: controlla quella di ciascun progetto 
 | [OpenCore](https://github.com/acidanthera/OpenCorePkg) (OpenCore, OpenRuntime, OpenCanopy, ResetNvramEntry) | Acidanthera | Bootloader, menu di avvio |
 | [OcBinaryData](https://github.com/acidanthera/OcBinaryData) (HfsPlus.efi, temi) | Acidanthera | Driver HFS+, grafica del menu |
 | [Lilu](https://github.com/acidanthera/Lilu) | vit9696, Acidanthera | Base usata dalla maggior parte dei kext |
-| [VirtualSMC](https://github.com/acidanthera/VirtualSMC) + SMCProcessor, SMCBatteryManager | vit9696, usrsse2, Acidanthera | Emulazione SMC, sensori CPU, batteria |
+| [VirtualSMC](https://github.com/acidanthera/VirtualSMC) + SMCProcessor, SMCBatteryManager | vit9696, usrsse2, Acidanthera | Emulazione SMC, sensori CPU, batteria (SMCBatteryManager ha un byte modificato, vedi `SMCBatteryManager-fix/`) |
 | [RestrictEvents](https://github.com/acidanthera/RestrictEvents) | vit9696, Acidanthera | Correzioni di sistema |
 | [NVMeFix](https://github.com/acidanthera/NVMeFix) | Acidanthera | Risparmio energetico dell'SSD NVMe |
 | AMFIPass, distribuito con [OpenCore Legacy Patcher](https://github.com/dortania/OpenCore-Legacy-Patcher) | Dhinak G | Compatibilità AMFI |

@@ -41,6 +41,7 @@ Folder and file names are in Italian; this table says what each one is.
 | `DriverWindows/` | How to get the Wi-Fi and trackpad drivers for installing Windows 11 (`LEGGIMI.txt`, Italian and English). The driver files themselves are not included |
 | `plugin-SmoothBacklight/` | Moved to its own repository: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (Lilu plugin for smooth brightness changes, with tests and the light sensor reader) |
 | Battery charge limit | Separate project: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext and menu bar app to set the charge limit from macOS). The EFI here already includes the kext; the app is built from that repository |
+| `SMCBatteryManager-fix/` | Why macOS could show 1% battery for a few seconds, and the one-byte patch used in the EFI here |
 | `SSDT-sorgenti/` | `.dsl` sources of every SSDT in use, to open with MaciASL |
 | `Note/` | A feature request prepared for WhateverXe (brightness transitions). Superseded by the SmoothBacklight plugin, kept for reference |
 
@@ -113,6 +114,10 @@ sits under `PC00`, not under `I2C0` where VoodooI2C looks for it.
 **Battery charge limit** – SogliaBatteria.kext calls the BIOS method behind the Huawei WMI interface (`\_SB.WMI1`, `WMAA`) to
 read and set the charge thresholds; a menu bar app offers the presets. At boot it only reads. Details: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria).
 
+**Momentary 1% battery** – SMCBatteryManager 1.3.8 clears its values for a few milliseconds when the battery becomes full or starts
+discharging; if macOS reads them right then, it shows 1%. The EFI has the official RELEASE build with one byte changed. Details
+and side effect: [SMCBatteryManager-fix](SMCBatteryManager-fix/README.md).
+
 **Fingerprint reader** – The Goodix GXFP5130 is not a USB device: it talks through the EC's eSPI mailbox. GXFP5130.kext
 drives that mailbox, and SSDT-GXFP exposes the sensor's three GPIOs (interrupt, write-done, read-done); on top of them runs
 [gxfpmoc](https://github.com/Void755/gxfpmoc) by Void755, ported to macOS. It unlocks `sudo` (PAM) and the lock screen,
@@ -127,6 +132,7 @@ working in dual boot. Details, scripts and credits: [GXFP5130-macOS](https://git
 - Sleep: deep S0i3.0, about 0.4%/h, tested for a whole night on battery (details above).
 - Brightness: keys and slider with smooth transitions (SmoothBacklight). Simplified ACPI: 14 SSDTs (13 + SSDT-GXFP for the fingerprint reader) and a single patch.
 - Battery charge limit: set from macOS (70%, 80%, 100% or custom), kept across a restart. Not checked after sleep.
+- Lilu, VirtualSMC, SMCProcessor and SMCBatteryManager are now RELEASE builds (they were DEBUG), same versions.
 - Configuration updated on 22 December 2026.
 
 ## Known issues
@@ -157,7 +163,7 @@ All their software keeps its own license; check each project before reusing it.
 | [OpenCore](https://github.com/acidanthera/OpenCorePkg) (OpenCore, OpenRuntime, OpenCanopy, ResetNvramEntry) | Acidanthera | Bootloader, boot menu |
 | [OcBinaryData](https://github.com/acidanthera/OcBinaryData) (HfsPlus.efi, themes) | Acidanthera | HFS+ driver, boot menu resources |
 | [Lilu](https://github.com/acidanthera/Lilu) | vit9696, Acidanthera | Patching framework used by most kexts |
-| [VirtualSMC](https://github.com/acidanthera/VirtualSMC) + SMCProcessor, SMCBatteryManager | vit9696, usrsse2, Acidanthera | SMC emulation, CPU sensors, battery |
+| [VirtualSMC](https://github.com/acidanthera/VirtualSMC) + SMCProcessor, SMCBatteryManager | vit9696, usrsse2, Acidanthera | SMC emulation, CPU sensors, battery (SMCBatteryManager has a one-byte change, see `SMCBatteryManager-fix/`) |
 | [RestrictEvents](https://github.com/acidanthera/RestrictEvents) | vit9696, Acidanthera | System fixes |
 | [NVMeFix](https://github.com/acidanthera/NVMeFix) | Acidanthera | NVMe power management |
 | AMFIPass, distributed with [OpenCore Legacy Patcher](https://github.com/dortania/OpenCore-Legacy-Patcher) | Dhinak G | AMFI compatibility |
