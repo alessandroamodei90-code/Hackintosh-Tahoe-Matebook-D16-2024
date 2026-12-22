@@ -24,7 +24,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | Impronte | Goodix GXFP5130 nel tasto di accensione, dietro la casella eSPI dell'EC (non USB) – kext nostro, vedi [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
 | SMBIOS | MacBookPro16,2 |
 | BIOS | 1.13 – disattivare solo Secure Boot |
-| macOS | Tahoe 26.7.4 (25G429) |
+| macOS | Tahoe 26.7.5 (25G450) |
 
 ## Cosa c'è nel repo
 
@@ -72,7 +72,8 @@ SIP: `csr-active-config = 030A0000`. SecureBootModel: Disabled.
   SSDT-PEPFWD è stato tolto: S0ixStandby usa già direttamente il dispositivo originale `PEPD`.
 - Prova di una notte a batteria (8 h 17 min, coperchio chiuso): **da 78% a 75%**, circa 0,4%/h, con 11 brevi risvegli di manutenzione di macOS. Risveglio in 2,3 s aprendo il coperchio.
 
-**Audio** – Funziona con `alcid=170` (prima tramite HDAUniversal in /Library/Extensions).
+**Audio** – Funziona con **HDAUniversal** (Olarila) installato in `/Library/Extensions`. In questa EFI non c'è AppleALC, quindi il
+boot-arg `alcid=170` rimasto nella configurazione non ha effetto.
 
 **Microfono interno** – È un DMIC collegato al DSP Intel SST, non al codec: serve TGLDmic (vedi `MicrofonoDMIC/`) con boot-arg `-tgldmicadlsvc`.
 
@@ -149,16 +150,31 @@ Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [GXFP5
 - Sensore di luce: assente nei fatti (vedi sezione ACPI), niente luminosità automatica.
 - Il trackpad non risveglia dallo sleep profondo: usa la barra spaziatrice o apri il coperchio.
 - WhateverXe: stabile solo la **0.8.6**. La 0.8.7 lascia lo schermo nero dopo lo spegnimento del display, la 0.9.0 si blocca.
+- AirDrop: spento su 26.7.5, perché ForbiddenItlwm 0.7.0 non riconosce questa versione. La 0.8.0-alpha.1 lo accendeva forzandola, ma il
+  Wi-Fi scendeva da circa 21 a 6 Mbit/s, quindi non è stata tenuta (nessun trasferimento vero provato).
+- Mai caricare `IntelBTPatcher` insieme a `BTLEAdvFixup`: agganciano le stesse funzioni e Lilu va in panic all'avvio.
+- Aggiornamenti di macOS: qui il pacchetto incrementale fallisce (`bluetoothd does not verify`); quello completo proposto dopo si installa.
+- Schermata di accesso con lo sfondo di default: la finestra di accesso non poteva leggere `/var/db/Wallpapers`. Rimedio:
+  `sudo chmod -R +a "_securityagent allow read,execute,readattr,readextattr,readsecurity,file_inherit,directory_inherit" /var/db/Wallpapers`
+- Righe verdi sullo sfondo di default `DefaultAerial.heic`: difetto del driver grafico; usa un'altra immagine.
+- Visto una volta su 26 avvii: trackpad non rilevato. È bastato riavviare.
+
+### Messaggi che puoi ignorare
+
+- `ISH not managed` nell'app di S0ixStandby: questo portatile non ha un hub dei sensori Intel da gestire.
+- `IOVersatile failed to load` nel log del kernel: un driver per Apple Silicon che su Intel è un guscio vuoto; ci prova solo all'avvio.
+- Rapporti `shutdownStall`: solo processi di sistema, lo spegnimento dura un paio di secondi in più.
 
 ## Installare da zero
 
 1. BIOS: disattiva Secure Boot.
 2. Copia `EFI/` nella partizione EFI (chiavetta per provare, poi disco interno).
 3. Rimetti i tuoi dati SMBIOS nel `config.plist` (GenSMBIOS, MacBookPro16,2).
-4. Dopo l'installazione: esegui `MicrofonoDMIC/installa.sh` per il microfono.
+4. Dopo l'installazione: il pacchetto [WhateverXe-Graphics](https://github.com/b00t0x/WhateverXe-Graphics) per la grafica, HDAUniversal.kext
+   di Olarila in `/Library/Extensions` per l'audio e `MicrofonoDMIC/installa.sh` per il microfono.
 5. Impronte: segui [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) (compilazione, registrazione, `sudo`, schermata di blocco, chiave condivisa con Windows).
 6. Limite di ricarica: compila l'app Soglia Batteria da [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (`./app/build.sh`).
-6. Per Windows: vedi `DriverWindows/LEGGIMI.txt`.
+7. Per Windows: vedi `DriverWindows/LEGGIMI.txt`.
 
 ## Crediti
 
@@ -223,7 +239,7 @@ Ogni software mantiene la propria licenza: controlla quella di ciascun progetto 
 | [TGLDmic](https://github.com/labrouss/TGLDmic) (BSD-3-Clause) | labrouss e collaboratori | Microfono DMIC interno |
 | [TGLDmic-Enhanced](https://github.com/rodrigosalesf/TGLDmic-Enhanced) | rodrigosalesf | Versione adattata qui al MateBook (`MicrofonoDMIC/`) |
 | [Sound Open Firmware](https://github.com/thesofproject/sof-bin), [LatSOFAudio](https://github.com/shubhambanekar/LatSOFAudio) | Progetto SOF e Intel; shubhambanekar | Firmware del DSP e ricerche su cui si basa TGLDmic |
-| HDAUniversal | Olarila | Audio, usato in una configurazione precedente |
+| HDAUniversal | Olarila | Audio (in `/Library/Extensions`) |
 
 ### ACPI e strumenti
 
