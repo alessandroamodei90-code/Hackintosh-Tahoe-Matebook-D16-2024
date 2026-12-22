@@ -68,15 +68,13 @@ func draw(_ px: Int) -> Data {
     NSBezierPath(ovalIn: NSRect(x: c.x - 42, y: c.y - 42, width: 84, height: 84)).fill()
     NSGraphicsContext.restoreGraphicsState()
 
-    // Termometro piccolo sotto il centro (SF Symbol)
-    let cfg = NSImage.SymbolConfiguration(pointSize: 150, weight: .semibold)
-        .applying(.init(paletteColors: [.white]))
-    if let sym = NSImage(systemSymbolName: "thermometer.medium", accessibilityDescription: nil)?
-        .withSymbolConfiguration(cfg) {
-        let sz = sym.size
-        sym.draw(in: NSRect(x: 512 - sz.width / 2, y: 175, width: sz.width, height: sz.height),
-                 from: .zero, operation: .sourceOver, fraction: 0.92)
-    }
+    // Termometro sotto il centro, disegnato in vettoriale: il simbolo SF usciva sgranato alle misure grandi
+    let tube = NSBezierPath(roundedRect: NSRect(x: 484, y: 215, width: 56, height: 172), xRadius: 28, yRadius: 28)
+    let bulb = NSBezierPath(ovalIn: NSRect(x: 464, y: 168, width: 96, height: 96))
+    NSColor.white.setFill(); tube.fill(); bulb.fill()
+    NSColor(srgbRed: 1, green: 0.27, blue: 0.23, alpha: 1).setFill()
+    NSBezierPath(ovalIn: NSRect(x: 482, y: 186, width: 60, height: 60)).fill()
+    NSBezierPath(roundedRect: NSRect(x: 500, y: 216, width: 24, height: 118), xRadius: 12, yRadius: 12).fill()
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!
 }

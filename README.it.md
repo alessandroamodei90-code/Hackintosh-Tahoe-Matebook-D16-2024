@@ -38,6 +38,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `Ponte/` | App "Trasferimento file Android" (MTP via USB) |
 | `DriverWindows/` | Come procurarsi i driver Wi-Fi e trackpad per installare Windows 11 (`LEGGIMI.txt`, in italiano e inglese). I file dei driver non sono inclusi |
 | `plugin-SmoothBacklight/` | Spostato in un repository suo: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (plugin Lilu per la luminosità graduale, con test e lettore del sensore di luce) |
+| Limite di ricarica | Progetto separato: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext e app nella barra dei menu per impostare il limite di ricarica da macOS). Non incluso nella EFI di questo repository |
 | `SSDT-sorgenti/` | Sorgenti `.dsl` di tutti gli SSDT in uso, da aprire con MaciASL |
 | `Note/` | Richiesta preparata per WhateverXe (transizioni luminosità). Superata dal plugin SmoothBacklight, la tengo come riferimento |
 

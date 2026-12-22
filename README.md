@@ -40,6 +40,7 @@ Folder and file names are in Italian; this table says what each one is.
 | `Ponte/` | "Android file transfer" app (MTP over USB) |
 | `DriverWindows/` | How to get the Wi-Fi and trackpad drivers for installing Windows 11 (`LEGGIMI.txt`, Italian and English). The driver files themselves are not included |
 | `plugin-SmoothBacklight/` | Moved to its own repository: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (Lilu plugin for smooth brightness changes, with tests and the light sensor reader) |
+| Battery charge limit | Separate project: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext and menu bar app to set the charge limit from macOS). Not included in the EFI of this repository |
 | `SSDT-sorgenti/` | `.dsl` sources of every SSDT in use, to open with MaciASL |
 | `Note/` | A feature request prepared for WhateverXe (brightness transitions). Superseded by the SmoothBacklight plugin, kept for reference |
 
