@@ -15,9 +15,11 @@ struct MainView: View {
         } detail: {
             VStack(spacing: 0) {
                 if ready { browser } else { StatusView(model: model).frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity) }
-                if !transfers.jobs.isEmpty { TransfersPanel(center: transfers) }
-                if ready { Divider(); BottomBar(model: model) }
+                if !transfers.jobs.isEmpty { TransfersPanel(center: transfers).padding(.bottom, ready ? 0 : 10) }
+                if ready { BottomBar(model: model) }
             }
+            .background(WindowGlass().ignoresSafeArea())
+            .toolbarBackground(.hidden, for: .windowToolbar)
             .navigationTitle(ready ? model.placeName : "Trasferimento file Android")
             .navigationSubtitle(ready && model.location?.path.isEmpty == false ? model.phoneName : "")
             .toolbar { toolbar }
@@ -200,14 +202,14 @@ struct StatusView: View {
             } description: {
                 Text(known ? "Lo sta usando \(who). Può usarlo un programma alla volta." : "Lo sta usando \(who). Chiudilo e riprova.")
             } actions: {
-                Button(known ? "Libera il telefono" : "Riprova") { model.freePhone(owner: owner) }.buttonStyle(.borderedProminent)
+                Button(known ? "Libera il telefono" : "Riprova") { model.freePhone(owner: owner) }.glassProminentButton()
             }
         case .failed(let why):
             ContentUnavailableView {
                 Label("Non riesco a collegarmi", systemImage: "exclamationmark.triangle")
             } description: {
                 Text(why + "\nProva a sbloccare il telefono, oppure a staccare e riattaccare il cavo.")
-            } actions: { Button("Riprova") { model.tryAgain() }.buttonStyle(.borderedProminent) }
+            } actions: { Button("Riprova") { model.tryAgain() }.glassProminentButton() }
         case .ready: EmptyView()
         }
     }
@@ -230,7 +232,7 @@ struct Guide: View {
             }
             .padding(16)
             .frame(maxWidth: 400, alignment: .leading)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+            .glassCard()
         }
         .frame(maxWidth: 440).padding(24)
     }
@@ -263,7 +265,9 @@ struct BottomBar: View {
             if model.isLoading { ProgressView().controlSize(.mini) }
             Text(summary).foregroundStyle(.secondary).monospacedDigit().layoutPriority(1).lineLimit(1)
         }
-        .font(.callout).padding(.horizontal, 12).frame(height: 28)
+        .font(.callout).padding(.horizontal, 14).frame(height: 30)
+        .glass(in: Capsule())
+        .padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 10)
     }
 
     private func crumb(_ name: String, _ icon: String, last: Bool, _ go: @escaping () -> Void) -> some View {
@@ -276,7 +280,6 @@ struct TransfersPanel: View {
     @ObservedObject var center: TransferCenter
     var body: some View {
         VStack(spacing: 0) {
-            Divider()
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(center.jobs) { j in
@@ -288,7 +291,9 @@ struct TransfersPanel: View {
             .frame(maxHeight: center.jobs.count > 2 ? 170 : nil)
             .fixedSize(horizontal: false, vertical: center.jobs.count <= 2)
         }
-        .background(.bar)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .glass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 10).padding(.top, 6)
     }
 }
 
@@ -318,7 +323,7 @@ struct TransferRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if !job.failures.isEmpty {
-                Button("Dettagli") { showFailures = true }
+                Button("Dettagli") { showFailures = true }.glassButton()
                     .popover(isPresented: $showFailures) {
                         List(job.failures) { f in
                             VStack(alignment: .leading) { Text(f.name); Text(f.reason).font(.callout).foregroundStyle(.secondary) }
@@ -326,7 +331,7 @@ struct TransferRow: View {
                     }
             }
             if !job.isActive, !job.results.isEmpty {
-                Button("Mostra nel Finder") { NSWorkspace.shared.activateFileViewerSelecting(job.results) }
+                Button("Mostra nel Finder") { NSWorkspace.shared.activateFileViewerSelecting(job.results) }.glassButton()
             }
             Button { job.isActive ? center.cancel(job) : center.dismiss(job) } label: { Image(systemName: "xmark.circle.fill").font(.title3) }
                 .buttonStyle(.plain).foregroundStyle(.secondary)

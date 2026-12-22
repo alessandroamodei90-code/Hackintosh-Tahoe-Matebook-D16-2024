@@ -62,8 +62,8 @@ final class PhoneModel: ObservableObject {
     private var phone: USBPhone?
     private var back: [Location] = [], forward: [Location] = []
     private var restore: (storage: UInt32, names: [String])?
-    private let control = DispatchQueue(label: "ponte.collegamento")
-    private let browsing = DispatchQueue(label: "ponte.sfoglia", qos: .userInitiated)
+    private let control = DispatchQueue(label: "trasferimento.collegamento")
+    private let browsing = DispatchQueue(label: "trasferimento.sfoglia", qos: .userInitiated)
     private let ticket = Ticket()
     private var pendingRefresh: DispatchWorkItem?
     private var retry: Timer?

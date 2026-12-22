@@ -1,11 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// Avvio con il telefono simulato. Con PONTE_IMMAGINI=cartella salva le schermate ed esce.
+/// Avvio con il telefono simulato. Con TRASFERIMENTO_IMMAGINI=cartella salva le schermate ed esce.
 enum Demo {
+    /// TRASFERIMENTO_TEMA=chiaro|scuro tiene lo stesso tema per tutte le schermate.
+    private static let theme = ProcessInfo.processInfo.environment["TRASFERIMENTO_TEMA"]
     static func start(_ m: PhoneModel) {
+        if let theme { NSApp.appearance = NSAppearance(named: theme == "scuro" ? .darkAqua : .aqua) }
         let fm = FileManager.default
-        let base = fm.temporaryDirectory.appendingPathComponent("ponte-demo")
+        let base = fm.temporaryDirectory.appendingPathComponent("trasferimento-demo")
         try? fm.removeItem(at: base)
         func file(_ path: String, _ size: Int, _ daysAgo: Double) {
             let u = base.appendingPathComponent(path)
@@ -27,7 +30,7 @@ enum Demo {
         let fake = FakePhone(internalFolder: base.appendingPathComponent("int").path, sdFolder: base.appendingPathComponent("sd").path)
         fake.bytesPerSecond = 35e6
         m.startDemo(fake, name: "Telefono di prova")
-        if let out = ProcessInfo.processInfo.environment["PONTE_IMMAGINI"] { Task { @MainActor in await shoot(m, URL(fileURLWithPath: out), base) } }
+        if let out = ProcessInfo.processInfo.environment["TRASFERIMENTO_IMMAGINI"] { Task { @MainActor in await shoot(m, URL(fileURLWithPath: out), base) } }
     }
 
     @MainActor private static func shoot(_ m: PhoneModel, _ out: URL, _ base: URL) async {
@@ -35,14 +38,11 @@ enum Demo {
         func snap(_ name: String) async {
             await pause(0.8)
             for (i, w) in NSApp.windows.filter({ $0.isVisible && $0.contentView != nil && $0.frame.width > 200 }).enumerated() {
-                let v = w.contentView!.superview ?? w.contentView!
-                guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { continue }
-                w.effectiveAppearance.performAsCurrentDrawingAppearance { v.cacheDisplay(in: v.bounds, to: rep) }
-                try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent(name + (i == 0 ? "" : "-\(i)") + ".png"))
+                windowPhoto(w, to: out.appendingPathComponent(name + (i == 0 ? "" : "-\(i)") + ".png"))
             }
         }
         await pause(2)
-        NSApp.appearance = NSAppearance(named: .aqua)
+        if theme == nil { NSApp.appearance = NSAppearance(named: .aqua) }
         m.viewMode = .list
         if let d = m.shortcuts.first(where: { $0.item.name == "Download" })?.item {
             m.open(Location(storage: d.storage, path: [Place(name: d.name, handle: d.handle)]))
@@ -53,13 +53,13 @@ enum Demo {
         let dest = base.appendingPathComponent("mac"); try? FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
         m.download(m.visibleItems.filter { $0.name.hasPrefix("Video") }, into: dest)
         await pause(2.5)
-        NSApp.appearance = NSAppearance(named: .darkAqua)
+        if theme == nil { NSApp.appearance = NSAppearance(named: .darkAqua) }
         await snap("2-copia-scuro")
         m.transfers.cancelAll()
         await pause(1)
         m.viewMode = .icons
         await snap("3-icone-scuro")
-        NSApp.appearance = NSAppearance(named: .aqua)
+        if theme == nil { NSApp.appearance = NSAppearance(named: .aqua) }
         m.transfers.jobs.forEach(m.transfers.dismiss)
         m.upload([base.appendingPathComponent("int/Download/ricette.txt")])
         await snap("4-nome-esistente")

@@ -35,7 +35,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `MicrofonoDMIC/` | Microfono interno: kext + plug-in audio TGLDmic adattati al MateBook (`modifiche_matebook.diff`), script `installa.sh` / `rimuovi.sh`, sorgenti originali in `src/` |
 | `Impronta/` | Spostato in un repository suo. Lettore d'impronte nel tasto di accensione (Goodix GXFP5130) per `sudo` e la schermata di blocco: kext, SSDT, servizio, modulo PAM, agente di sblocco e app Impronta. Vedi [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
 | `Sensori/` | App nella barra dei menu che mostra CPU, GPU, temperature, consumi (watt) e batteria (compila con `build.sh`) |
-| `Ponte/` | App "Trasferimento file Android" (MTP via USB) |
+| `Trasferimento-file-Android/` | App "Trasferimento file Android" (MTP via USB) |
 | `DriverWindows/` | Come procurarsi i driver Wi-Fi e trackpad per installare Windows 11 (`LEGGIMI.txt`, in italiano e inglese). I file dei driver non sono inclusi |
 | `plugin-SmoothBacklight/` | Spostato in un repository suo: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (plugin Lilu per la luminosità graduale, con test e lettore del sensore di luce) |
 | Limite di ricarica | Progetto separato: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext e app nella barra dei menu per impostare il limite di ricarica da macOS). La EFI qui contiene già il kext; l'app si compila da quel repository |
@@ -221,7 +221,7 @@ Ogni software mantiene la propria licenza: controlla quella di ciascun progetto 
 
 ### Fatto per questo progetto
 
-SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, le app Sensori e Ponte e il lettore d'impronte Impronta sono stati scritti
+SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, le app Sensori e Trasferimento file Android e il lettore d'impronte Impronta sono stati scritti
 o adattati per questo portatile. Gran parte di quel codice, e il confronto degli SSDT con le tabelle originali del BIOS,
 è stata fatta con l'aiuto di Claude (Anthropic).
 

@@ -149,5 +149,5 @@ final class USBTransport: Transport {
     }
 }
 
-private let tracing = ProcessInfo.processInfo.environment["PONTE_TRACCIA"] != nil
+private let tracing = ProcessInfo.processInfo.environment["TRASFERIMENTO_TRACCIA"] != nil
 private func trace(_ s: @autoclosure () -> String) { if tracing { FileHandle.standardError.write(Data((s() + "\n").utf8)) } }

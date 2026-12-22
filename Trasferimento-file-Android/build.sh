@@ -5,7 +5,7 @@
 #       ./build.sh demo     crea build/Trasferimento file Android Demo.app, con un telefono simulato
 set -euo pipefail
 cd "$(dirname "$0")"
-NOME="Trasferimento file Android"; ID="local.ponte.trasferimento"; VERSIONE="1.0"; MINIMO="14.0"
+NOME="Trasferimento file Android"; ID="local.ponte.trasferimento"; VERSIONE="1.1"; MINIMO="14.0"
 MODO="${1:-app}"
 mkdir -p build
 LAVORO="$(mktemp -d)"; trap 'rm -rf "$LAVORO"' EXIT
@@ -41,7 +41,7 @@ cat > "$APP/Contents/Info.plist" <<P
 <key>CFBundleIconFile</key><string>Icona</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSIONE</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>CFBundleDevelopmentRegion</key><string>it</string>
 <key>CFBundleLocalizations</key><array><string>it</string></array>
 <key>LSMinimumSystemVersion</key><string>$MINIMO</string>

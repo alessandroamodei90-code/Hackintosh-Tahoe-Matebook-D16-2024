@@ -99,6 +99,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         ).frame(height: h))
         pop.contentViewController = vc
         pop.contentSize = NSSize(width: 320, height: h)
+        // il fondo segue il tema del sistema, non il colore della barra dei menu: altrimenti testo e fondo possono non andare d'accordo
+        pop.appearance = NSAppearance(named: NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) ?? .aqua)
         pop.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
         pop.contentViewController?.view.window?.makeKey()
     }
@@ -118,6 +120,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         w.title = title
         w.setContentSize(size)
         w.isReleasedWhenClosed = false
+        w.styleMask.insert(.fullSizeContentView)
+        w.titlebarAppearsTransparent = true
         w.delegate = self
         w.center()
         return w
@@ -163,6 +167,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir + "/bar.png"))
             }
             try? mon.csv().write(toFile: dir + "/data.csv", atomically: true, encoding: .utf8)
+            // finestre vere, con il vetro disegnato dal sistema
+            for dark in [false, true] {
+                NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                let tag = dark ? "-scuro" : "-chiaro"
+                showWindow(); showSettings(); toggle()
+                RunLoop.main.run(until: Date().addingTimeInterval(2))
+                for (w, n) in [(window, "finestra"), (settings, "impostazioni"), (pop.contentViewController?.view.window, "pannello")] {
+                    if let w { windowPhoto(w, to: URL(fileURLWithPath: dir + "/vero-" + n + tag + ".png")) }
+                }
+                pop.close(); window?.close(); settings?.close()
+                RunLoop.main.run(until: Date().addingTimeInterval(1.5))
+            }
             print(mon.now)
             NSApp.terminate(nil)
         }

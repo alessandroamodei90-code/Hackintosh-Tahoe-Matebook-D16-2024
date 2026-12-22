@@ -24,7 +24,7 @@ func expect(_ e: PhoneError, _ what: String, _ body: () throws -> Void) {
     do { try body(); check(false, what + " (nessun errore)") } catch { check(error as? PhoneError == e, "\(what) [\(error.localizedDescription)]") }
 }
 let fm = FileManager.default
-let base = fm.temporaryDirectory.appendingPathComponent("ponte-prove-\(UUID().uuidString)")
+let base = fm.temporaryDirectory.appendingPathComponent("trasferimento-prove-\(UUID().uuidString)")
 let src = base.appendingPathComponent("Da Mac"), dst = base.appendingPathComponent("Ritorno")
 try fm.createDirectory(at: src.appendingPathComponent("Sotto/Vuota"), withIntermediateDirectories: true)
 try fm.createDirectory(at: dst, withIntermediateDirectories: true)
@@ -141,7 +141,7 @@ if real {
     guard !st.isEmpty else { print("Memoria non accessibile: sblocca il telefono e scegli Trasferimento file."); s.close(); exit(3) }
     for x in st where !x.isReadOnly {
         print("\n== \(x.title)")
-        let name = "Prova Ponte \(Int(Date().timeIntervalSince1970))"
+        let name = "Prova Trasferimento \(Int(Date().timeIntervalSince1970))"
         let h = try s.createFolder(name, storage: x.id, parent: MTPSession.root)
         print("  cartella di prova creata:", name)
         do { try roundTrip(s, storage: x.id, folder: h, "t\(x.id)") } catch { check(false, "\(error) \(error.localizedDescription)") }

@@ -6,7 +6,7 @@ Usa il protocollo MTP tramite i componenti già presenti in macOS: non serve ins
 ## Compilare
 - `./build.sh` crea `build/Trasferimento file Android.app`
 - `./build.sh prove` esegue le prove con un telefono simulato
-- `./build.sh telefono` esegue le prove con il telefono collegato (chiudi prima l'app). Crea una cartella "Prova Ponte …" e alla fine elimina solo quella
+- `./build.sh telefono` esegue le prove con il telefono collegato (chiudi prima l'app). Crea una cartella "Prova Trasferimento …" e alla fine elimina solo quella
 - `./build.sh demo` crea una versione dimostrativa con un telefono simulato
 
 Nome e identificativo dell'app si cambiano nelle prime righe di `build.sh`.
@@ -22,5 +22,5 @@ Nome e identificativo dell'app si cambiano nelle prime righe di `build.sh`.
 - La richiesta MTP standard di annullamento blocca il Pixel 9a. Perciò i file oltre 4 MB si inviano senza dichiararne
   la dimensione, così l'invio si può chiudere in anticipo.
 - Se il telefono smette di rispondere, l'app ripristina da sola il collegamento, come staccando e riattaccando il cavo.
-- Con la variabile `PONTE_TRACCIA=1` si vede il dialogo USB passo per passo.
+- Con la variabile `TRASFERIMENTO_TRACCIA=1` si vede il dialogo USB passo per passo.
 - Viene usato un solo telefono per volta.

@@ -80,7 +80,7 @@ final class TransferCenter: ObservableObject {
     @Published private(set) var jobs: [TransferJob] = []
     @Published var question: Question?
     var onFinish: (TransferJob) -> Void = { _ in }
-    private let queue = DispatchQueue(label: "ponte.copie", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "trasferimento.copie", qos: .userInitiated)
 
     var isActive: Bool { jobs.contains(where: \.isActive) }
 

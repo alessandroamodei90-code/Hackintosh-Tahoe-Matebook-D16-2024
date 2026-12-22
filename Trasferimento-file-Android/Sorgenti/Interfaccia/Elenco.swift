@@ -110,7 +110,7 @@ struct FileTable: NSViewRepresentable {
         let t = Table()
         t.controller = c
         t.style = .inset
-        t.usesAlternatingRowBackgroundColors = true
+        t.backgroundColor = .clear          // si vede il vetro della finestra
         t.allowsMultipleSelection = true
         t.rowHeight = 24
         t.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
@@ -132,6 +132,7 @@ struct FileTable: NSViewRepresentable {
         t.setDraggingSourceOperationMask([], forLocal: true)
         let s = NSScrollView()
         s.documentView = t
+        s.drawsBackground = false
         s.hasVerticalScroller = true; s.hasHorizontalScroller = true; s.autohidesScrollers = true
         return s
     }
@@ -246,7 +247,7 @@ struct FileIcons: NSViewRepresentable {
         l.minimumInteritemSpacing = 8; l.minimumLineSpacing = 8
         v.collectionViewLayout = l
         v.isSelectable = true; v.allowsMultipleSelection = true; v.allowsEmptySelection = true
-        v.backgroundColors = [.controlBackgroundColor]
+        v.backgroundColors = [.clear]
         v.register(Tile.self, forItemWithIdentifier: Tile.id)
         v.dataSource = c; v.delegate = c
         v.registerForDraggedTypes([.fileURL])
@@ -254,6 +255,7 @@ struct FileIcons: NSViewRepresentable {
         v.setDraggingSourceOperationMask([], forLocal: true)
         let s = NSScrollView()
         s.documentView = v
+        s.drawsBackground = false
         s.hasVerticalScroller = true; s.autohidesScrollers = true
         return s
     }

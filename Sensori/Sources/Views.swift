@@ -10,7 +10,6 @@ extension Color {
     }
     static let s1 = Color(light: 0x257de0, dark: 0x338ced)
     static let s2 = Color(light: 0xf47230, dark: 0xe76624)
-    static let card = Color(light: 0xffffff, dark: 0x191919)
     static let page = Color(light: 0xf1f2f4, dark: 0x0e0e0f)
     static let turbo = Color(light: 0x257de0, dark: 0x257de0)
     static let warn = Color(light: 0xfbb315, dark: 0xfbb315)
@@ -93,8 +92,7 @@ struct Chart: View {
                             }
                         }
                         .font(.system(size: 10)).padding(5).fixedSize()
-                        .background(Color.card, in: RoundedRectangle(cornerRadius: 5))
-                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.primary.opacity(0.15)))
+                        .glass(in: RoundedRectangle(cornerRadius: 8))
                         .offset(x: hx > w / 2 ? hx - 100 : hx + 8)
                     }
                 }
@@ -209,7 +207,7 @@ struct Section<Main: View, Detail: View>: View {
             if open { Divider(); detail }
         }
         .padding(10)
-        .background(Color.card, in: RoundedRectangle(cornerRadius: 8))
+        .glassCard()
     }
 }
 
@@ -219,19 +217,22 @@ struct Panel: View {
     var openSettings: () -> Void = {}
     var body: some View {
         let s = mon.now
-        VStack(spacing: 0) {
-            ScrollView { sections(s).padding(8) }
-            Divider()
-            HStack {
-                Text("Acceso da " + Fmt.duration(s.uptime)).foregroundStyle(.secondary)
+        ScrollView { sections(s).padding(10) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 6) {
+                Text("Acceso da " + Fmt.duration(s.uptime)).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
                 Spacer()
-                Button("Grafici e sensori", action: openWindow)
+                Button("Grafici", action: openWindow).help("Grafici e tutti i sensori")
                 Button(action: openSettings) { Image(systemName: "gearshape") }.help("Impostazioni").accessibilityLabel("Impostazioni")
                 Button("Esci") { NSApp.terminate(nil) }
-            }.font(.system(size: 11)).controlSize(.small).padding(8)
+            }
+            .font(.system(size: 11)).controlSize(.small).glassButton()
+            .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 7)
+            .glass(in: Capsule())
+            .padding(8)
         }
-        .background(Color.page)
         .frame(width: 320)
+        .background(WindowGlass().ignoresSafeArea())
     }
 
     @ViewBuilder func sections(_ s: Snapshot) -> some View {
@@ -348,7 +349,8 @@ struct Dashboard: View {
         .init(id: "Segnale Wi-Fi", series: [.init(metric: .rssi, color: .s1)]),
     ]
     var body: some View {
-        VStack(spacing: 0) {
+        ScrollView { content.padding(.horizontal, 14).padding(.bottom, 14) }
+        .safeAreaInset(edge: .top, spacing: 0) {
             HStack {
                 Picker("Intervallo", selection: $seconds) {
                     Text("2 min").tag(120.0); Text("10 min").tag(600.0); Text("1 ora").tag(3600.0)
@@ -356,11 +358,13 @@ struct Dashboard: View {
                 Spacer()
                 Button("Esporta CSV…", action: export)
                 Button("Impostazioni", action: openSettings)
-            }.padding(12)
-            Divider()
-            ScrollView { content.padding(12) }
+            }
+            .glassButton()
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .glass(in: Capsule())
+            .padding(.horizontal, 14).padding(.vertical, 8)
         }
-        .background(Color.page)
+        .background(WindowGlass().ignoresSafeArea())
         .frame(minWidth: 620, minHeight: 480)
     }
 
@@ -384,7 +388,7 @@ struct Dashboard: View {
                         }
                         Chart(mon: mon, series: c.series, seconds: seconds, height: 96, axis: true)
                     }
-                    .padding(12).background(Color.card, in: RoundedRectangle(cornerRadius: 8))
+                    .padding(12).glassCard()
                 }
             }
             VStack(spacing: 0) {
@@ -399,7 +403,7 @@ struct Dashboard: View {
                     let st = mon.stats[m]!
                     line(m.name, (m.value(mon.now).map(m.text) ?? "–", mon.now.heat(m)), (m.text(st.min), m.heat(st.min)), (m.text(st.avg), m.heat(st.avg)), (m.text(st.max), m.heat(st.max)))
                 }
-            }.padding(12).background(Color.card, in: RoundedRectangle(cornerRadius: 8))
+            }.padding(12).glassCard()
         }
     }
 

@@ -117,7 +117,8 @@ struct SettingsView: View {
                 } header: { Text("Da aggiungere") }
             }
             .listStyle(.inset)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .scrollContentBackground(.hidden)
+            .glassCard()
             HStack {
                 Picker("Aggiorna ogni", selection: $interval) { Text("1 s").tag(1.0); Text("2 s").tag(2.0); Text("5 s").tag(5.0) }.fixedSize()
                 Spacer()
@@ -131,6 +132,7 @@ struct SettingsView: View {
         }
         .padding(14)
         .frame(minWidth: 400, minHeight: 420)
+        .background(WindowGlass().ignoresSafeArea())
     }
 
     private func label(_ i: BarItem) -> some View {

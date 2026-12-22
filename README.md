@@ -37,7 +37,7 @@ Folder and file names are in Italian; this table says what each one is.
 | `MicrofonoDMIC/` | Internal microphone: TGLDmic kext + audio plug-in adapted to the MateBook (`modifiche_matebook.diff`), `installa.sh` (install) / `rimuovi.sh` (remove) scripts, original sources in `src/` |
 | `Impronta/` | Moved to its own repository. Fingerprint reader in the power button (Goodix GXFP5130) for `sudo` and the lock screen: kext, SSDT, daemon, PAM module, unlock agent and the Impronta app. See [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
 | `Sensori/` | Menu bar app showing CPU, GPU, temperatures, power draw (watts) and battery (build with `build.sh`) |
-| `Ponte/` | "Android file transfer" app (MTP over USB) |
+| `Trasferimento-file-Android/` | "Trasferimento file Android" (Android file transfer) app, MTP over USB |
 | `DriverWindows/` | How to get the Wi-Fi and trackpad drivers for installing Windows 11 (`LEGGIMI.txt`, Italian and English). The driver files themselves are not included |
 | `plugin-SmoothBacklight/` | Moved to its own repository: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (Lilu plugin for smooth brightness changes, with tests and the light sensor reader) |
 | Battery charge limit | Separate project: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext and menu bar app to set the charge limit from macOS). The EFI here already includes the kext; the app is built from that repository |
@@ -223,7 +223,7 @@ All their software keeps its own license; check each project before reusing it.
 
 ### Made for this project
 
-SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, the Sensori app, the Ponte app and the Impronta fingerprint stack were written
+SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, the Sensori app, the Trasferimento file Android app and the Impronta fingerprint stack were written
 or adapted for this laptop. Much of that code, and the comparison of the SSDTs with the original BIOS tables,
 was done with the help of Claude (Anthropic).
 

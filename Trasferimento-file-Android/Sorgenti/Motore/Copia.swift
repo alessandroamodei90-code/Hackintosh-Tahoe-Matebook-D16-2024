@@ -191,7 +191,7 @@ final class Copier {
         let start = progress.bytesDone
         let fm = FileManager.default
         // Si scrive su un file provvisorio: quello definitivo compare solo quando è completo.
-        let temp = url.deletingLastPathComponent().appendingPathComponent(".ponte-\(UUID().uuidString)")
+        let temp = url.deletingLastPathComponent().appendingPathComponent(".trasferimento-\(UUID().uuidString)")
         guard fm.createFile(atPath: temp.path, contents: nil) else {
             throw PhoneError.message("Non posso scrivere in questa cartella del Mac.")
         }
