@@ -38,7 +38,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `Ponte/` | App "Trasferimento file Android" (MTP via USB) |
 | `DriverWindows/` | Come procurarsi i driver Wi-Fi e trackpad per installare Windows 11 (`LEGGIMI.txt`, in italiano e inglese). I file dei driver non sono inclusi |
 | `plugin-SmoothBacklight/` | Spostato in un repository suo: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (plugin Lilu per la luminosità graduale, con test e lettore del sensore di luce) |
-| Limite di ricarica | Progetto separato: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext e app nella barra dei menu per impostare il limite di ricarica da macOS). Non incluso nella EFI di questo repository |
+| Limite di ricarica | Progetto separato: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext e app nella barra dei menu per impostare il limite di ricarica da macOS). La EFI qui contiene già il kext; l'app si compila da quel repository |
 | `SSDT-sorgenti/` | Sorgenti `.dsl` di tutti gli SSDT in uso, da aprire con MaciASL |
 | `Note/` | Richiesta preparata per WhateverXe (transizioni luminosità). Superata dal plugin SmoothBacklight, la tengo come riferimento |
 
@@ -108,6 +108,9 @@ sta sotto `PC00` e non sotto `I2C0`, dove lo cerca VoodooI2C.
 
 **CPU** – CpuTopologyRebuild (`ctrsmt=full`), patch "force HT enabled", `lilucpu=16`, TurboHWP.kext.
 
+**Limite di ricarica** – SogliaBatteria.kext chiama il metodo del BIOS dietro l'interfaccia WMI di Huawei (`\_SB.WMI1`, `WMAA`) per
+leggere e impostare le soglie di ricarica; un'app nella barra dei menu offre i preset. All'avvio legge soltanto. Dettagli: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria).
+
 **Lettore d'impronte** – Il Goodix GXFP5130 non è un dispositivo USB: comunica attraverso la casella eSPI dell'EC.
 GXFP5130.kext gestisce quella casella e SSDT-GXFP espone i tre GPIO del sensore (interrupt, write-done, read-done); sopra gira
 [gxfpmoc](https://github.com/Void755/gxfpmoc) di Void755, portato su macOS. Sblocca `sudo` (PAM) e la schermata di
@@ -121,7 +124,8 @@ Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [GXFP5
 - Impronta: `sudo` e schermata di blocco con il dito su macOS, Windows Hello su Windows, stessa chiave del sensore.
 - Sleep: S0i3.0 profondo, consumo circa 0,4%/h, provato per una notte intera a batteria (dettagli sopra).
 - Luminosità: tasti e cursore con passaggi graduali (SmoothBacklight). ACPI semplificata: 14 SSDT (13 + SSDT-GXFP per il lettore d'impronte) e una sola patch.
-- Configurazione aggiornata il 21 dicembre 2026.
+- Limite di ricarica: si imposta da macOS (70%, 80%, 100% o personalizzato) e resta dopo un riavvio. Non verificato dopo lo stop.
+- Configurazione aggiornata il 22 dicembre 2026.
 
 ## Problemi aperti
 
@@ -136,6 +140,7 @@ Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [GXFP5
 3. Rimetti i tuoi dati SMBIOS nel `config.plist` (GenSMBIOS, MacBookPro16,2).
 4. Dopo l'installazione: esegui `MicrofonoDMIC/installa.sh` per il microfono.
 5. Impronte: segui [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) (compilazione, registrazione, `sudo`, schermata di blocco, chiave condivisa con Windows).
+6. Limite di ricarica: compila l'app Soglia Batteria da [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (`./app/build.sh`).
 6. Per Windows: vedi `DriverWindows/LEGGIMI.txt`.
 
 ## Crediti
@@ -216,7 +221,7 @@ Ogni software mantiene la propria licenza: controlla quella di ciascun progetto 
 
 ### Fatto per questo progetto
 
-SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, USBMap.kext, le app Sensori e Ponte e il lettore d'impronte Impronta sono stati scritti
+SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, le app Sensori e Ponte e il lettore d'impronte Impronta sono stati scritti
 o adattati per questo portatile. Gran parte di quel codice, e il confronto degli SSDT con le tabelle originali del BIOS,
 è stata fatta con l'aiuto di Claude (Anthropic).
 

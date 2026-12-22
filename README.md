@@ -40,7 +40,7 @@ Folder and file names are in Italian; this table says what each one is.
 | `Ponte/` | "Android file transfer" app (MTP over USB) |
 | `DriverWindows/` | How to get the Wi-Fi and trackpad drivers for installing Windows 11 (`LEGGIMI.txt`, Italian and English). The driver files themselves are not included |
 | `plugin-SmoothBacklight/` | Moved to its own repository: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (Lilu plugin for smooth brightness changes, with tests and the light sensor reader) |
-| Battery charge limit | Separate project: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext and menu bar app to set the charge limit from macOS). Not included in the EFI of this repository |
+| Battery charge limit | Separate project: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext and menu bar app to set the charge limit from macOS). The EFI here already includes the kext; the app is built from that repository |
 | `SSDT-sorgenti/` | `.dsl` sources of every SSDT in use, to open with MaciASL |
 | `Note/` | A feature request prepared for WhateverXe (brightness transitions). Superseded by the SmoothBacklight plugin, kept for reference |
 
@@ -110,6 +110,9 @@ sits under `PC00`, not under `I2C0` where VoodooI2C looks for it.
 
 **CPU** – CpuTopologyRebuild (`ctrsmt=full`), "force HT enabled" patch, `lilucpu=16`, TurboHWP.kext.
 
+**Battery charge limit** – SogliaBatteria.kext calls the BIOS method behind the Huawei WMI interface (`\_SB.WMI1`, `WMAA`) to
+read and set the charge thresholds; a menu bar app offers the presets. At boot it only reads. Details: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria).
+
 **Fingerprint reader** – The Goodix GXFP5130 is not a USB device: it talks through the EC's eSPI mailbox. GXFP5130.kext
 drives that mailbox, and SSDT-GXFP exposes the sensor's three GPIOs (interrupt, write-done, read-done); on top of them runs
 [gxfpmoc](https://github.com/Void755/gxfpmoc) by Void755, ported to macOS. It unlocks `sudo` (PAM) and the lock screen,
@@ -123,7 +126,8 @@ working in dual boot. Details, scripts and credits: [GXFP5130-macOS](https://git
 - Fingerprint: `sudo` and the lock screen with the finger on macOS, Windows Hello on Windows, same sensor key.
 - Sleep: deep S0i3.0, about 0.4%/h, tested for a whole night on battery (details above).
 - Brightness: keys and slider with smooth transitions (SmoothBacklight). Simplified ACPI: 14 SSDTs (13 + SSDT-GXFP for the fingerprint reader) and a single patch.
-- Configuration updated on 21 December 2026.
+- Battery charge limit: set from macOS (70%, 80%, 100% or custom), kept across a restart. Not checked after sleep.
+- Configuration updated on 22 December 2026.
 
 ## Known issues
 
@@ -138,6 +142,7 @@ working in dual boot. Details, scripts and credits: [GXFP5130-macOS](https://git
 3. Put your own SMBIOS data back in `config.plist` (GenSMBIOS, MacBookPro16,2).
 4. After installing: run `MicrofonoDMIC/installa.sh` for the microphone.
 5. Fingerprint: follow [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) (build, enroll, `sudo`, lock screen, sharing the key with Windows).
+6. Battery charge limit: build the Soglia Batteria app from [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (`./app/build.sh`).
 6. For Windows: see `DriverWindows/LEGGIMI.txt`.
 
 ## Credits
@@ -218,7 +223,7 @@ All their software keeps its own license; check each project before reusing it.
 
 ### Made for this project
 
-SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, USBMap.kext, the Sensori app, the Ponte app and the Impronta fingerprint stack were written
+SmoothBacklight, SSDT-BRT-DOS, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, the Sensori app, the Ponte app and the Impronta fingerprint stack were written
 or adapted for this laptop. Much of that code, and the comparison of the SSDTs with the original BIOS tables,
 was done with the help of Claude (Anthropic).
 
