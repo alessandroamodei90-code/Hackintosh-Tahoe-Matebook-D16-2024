@@ -44,6 +44,17 @@ final class Sampler {
     private var gpuCounterWorks = false
     private var nvmeMisses = 0
     private var slow = Snapshot()   // valori letti più di rado
+    /// L'elenco dei programmi si vede solo nel pannello: quando è chiuso non si lancia "ps".
+    private(set) var wantsProcesses = false
+
+    /// Restituisce l'elenco aggiornato quando qualcuno comincia a guardarlo.
+    func setWantsProcesses(_ on: Bool) -> (cpu: [Proc], mem: [Proc])? {
+        guard on != wantsProcesses else { return nil }
+        wantsProcesses = on
+        guard on else { return nil }
+        processes()
+        return (slow.topCPU, slow.topMem)
+    }
 
     private func smc(_ k: String) -> Double? {
         var v = 0.0
@@ -122,7 +133,7 @@ final class Sampler {
         slow.rssi = rssi < 0 ? rssi : nil
         slow.linkRate = wifi.map { $0.transmitRate() }.flatMap { $0 > 0 ? $0 : nil }
         slow.ip = localIP()
-        processes()
+        if wantsProcesses || slow.topCPU.isEmpty { processes() }   // la prima volta sempre, così il pannello non si apre vuoto
     }
 
     private func cpu(_ s: inout Snapshot) {

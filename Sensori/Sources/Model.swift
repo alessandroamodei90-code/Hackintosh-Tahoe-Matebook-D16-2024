@@ -178,6 +178,14 @@ final class Monitor: ObservableObject {
         onUpdate?()
     }
 
+    /// Va chiamato quando si apre o si chiude il pannello, l'unica vista con l'elenco dei programmi.
+    func showProcesses(_ on: Bool) {
+        queue.async { [self] in
+            guard let l = sampler.setWantsProcesses(on) else { return }
+            DispatchQueue.main.async { self.now.topCPU = l.cpu; self.now.topMem = l.mem }
+        }
+    }
+
     func resetStats() { stats = [:]; objectWillChange.send() }
 
     func points(_ m: Metric, last seconds: Double) -> [Point] {

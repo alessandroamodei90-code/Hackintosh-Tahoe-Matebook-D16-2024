@@ -98,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             openSettings: { [weak self] in self?.pop.performClose(nil); self?.showSettings() }
         ).frame(height: h))
         pop.contentViewController = vc
+        mon.showProcesses(true)
         pop.contentSize = NSSize(width: 320, height: h)
         // il fondo segue il tema del sistema, non il colore della barra dei menu: altrimenti testo e fondo possono non andare d'accordo
         pop.appearance = NSAppearance(named: NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) ?? .aqua)
@@ -105,7 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         pop.contentViewController?.view.window?.makeKey()
     }
     // niente viste vive quando è chiuso: si risparmia CPU
-    func popoverDidClose(_ n: Notification) { pop.contentViewController = nil }
+    func popoverDidClose(_ n: Notification) { pop.contentViewController = nil; mon.showProcesses(false) }
     func windowWillClose(_ n: Notification) {
         guard let w = n.object as? NSWindow else { return }
         w.contentViewController = nil
