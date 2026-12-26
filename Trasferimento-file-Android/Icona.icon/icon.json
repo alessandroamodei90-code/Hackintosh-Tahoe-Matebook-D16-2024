@@ -1,0 +1,112 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:0.43529,0.89020,0.62745,1.00000",
+          "srgb:0.07843,0.63922,0.41961,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1
+          }
+        }
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.10980,0.35294,0.23529,1.00000",
+          "srgb:0.03137,0.12941,0.10196,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.5,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.5,
+            "y": 1
+          }
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "Frecce",
+      "layers": [
+        {
+          "image-name": "frecce.svg",
+          "name": "frecce",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "name": "Cartella",
+      "layers": [
+        {
+          "image-name": "fronte.svg",
+          "name": "fronte",
+          "glass": true
+        },
+        {
+          "image-name": "retro.svg",
+          "name": "retro",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      }
+    },
+    {
+      "name": "Telefono",
+      "layers": [
+        {
+          "image-name": "schermo.svg",
+          "name": "schermo",
+          "glass": true
+        },
+        {
+          "image-name": "telefono.svg",
+          "name": "telefono",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

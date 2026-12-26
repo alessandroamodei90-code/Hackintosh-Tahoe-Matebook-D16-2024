@@ -36,8 +36,8 @@ Folder and file names are in Italian; this table says what each one is.
 | `TurboHWP/` | Source of a kext made for the CPU's turbo/HWP (build with `build.sh`; needs [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), not included) |
 | `MicrofonoDMIC/` | Internal microphone: TGLDmic kext + audio plug-in adapted to the MateBook (`modifiche_matebook.diff`), `installa.sh` (install) / `rimuovi.sh` (remove) scripts, original sources in `src/` |
 | `Impronta/` | Moved to its own repository. Fingerprint reader in the power button (Goodix GXFP5130) for `sudo` and the lock screen: kext, SSDT, daemon, PAM module, unlock agent and the Impronta app. See [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
-| `Sensori/` | Menu bar app showing CPU, GPU, temperatures, power draw (watts) and battery (build with `build.sh`) |
-| `Trasferimento-file-Android/` | "Trasferimento file Android" (Android file transfer) app, MTP over USB |
+| `Sensori/` | Menu bar app showing CPU, GPU, temperatures, power draw (watts) and battery. `build.sh` builds it and installs it in /Applications. Shortcuts actions: read a sensor, summary, show the window (see below) |
+| `Trasferimento-file-Android/` | "Trasferimento file Android" (Android file transfer) app, MTP over USB. `build.sh` builds it and installs it in /Applications. Shortcuts actions: phone status, copy files to the phone, copy recent photos to the Mac (see below) |
 | `DriverWindows/` | How to get the Wi-Fi and trackpad drivers for installing Windows 11 (`LEGGIMI.txt`, Italian and English). The driver files themselves are not included |
 | `plugin-SmoothBacklight/` | Moved to its own repository: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (Lilu plugin for smooth brightness changes, with tests and the light sensor reader) |
 | Battery charge limit | Separate project: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext and menu bar app to set the charge limit from macOS). The EFI here already includes the kext; the app is built from that repository |
@@ -45,6 +45,12 @@ Folder and file names are in Italian; this table says what each one is.
 | `SMCBatteryManager-fix/` | Why macOS could show 1% battery for a few seconds, and the one-byte patch used in the EFI here |
 | `SSDT-sorgenti/` | `.dsl` sources of every SSDT in use, to open with MaciASL |
 | `Note/` | A feature request prepared for WhateverXe (brightness transitions). Superseded by the SmoothBacklight plugin, kept for reference |
+
+**Sensori and Trasferimento file Android** build with the Xcode Command Line Tools alone. With the full Xcode they also get
+the layered macOS 26 icon and the Shortcuts actions, which macOS runs only if the app is signed with an "Apple Development"
+certificate (a free Apple ID is enough). The steps are in the [SogliaBatteria README](https://github.com/alessandroamodei90-code/SogliaBatteria#shortcuts-siri-and-spotlight);
+the build scripts find the certificate by themselves. A signed app carries the certificate's name: to share a copy, build
+it with `SIGN_IDENTITY=-`. The copy actions were tested with a simulated phone only.
 
 The `config_*_prima_del_*.plist` files in TurboHWP and MicrofonoDMIC are configs saved before each change ("prima del" = "before"); they have no serials either.
 

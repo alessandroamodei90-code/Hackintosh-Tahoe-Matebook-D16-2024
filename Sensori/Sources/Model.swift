@@ -18,7 +18,7 @@ enum Fmt {
     }
 }
 
-enum Metric: String, CaseIterable, Identifiable {
+enum Metric: String, CaseIterable, Identifiable, Sendable {
     case cpu, cpuGHzP, cpuGHzE, cpuGHz, cpuGHzMax, cpuTemp, cpuWatt, cpuVolt, gpu, gpuWatt, mem, rx, tx, rssi, diskRead, diskWrite, ssdTemp, battery
     var id: String { rawValue }
     var name: String {

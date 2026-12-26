@@ -4,12 +4,21 @@ App per macOS che copia file fra un telefono Android e il Mac con il cavo USB.
 Usa il protocollo MTP tramite i componenti già presenti in macOS: non serve installare altro, né attivare il debug USB.
 
 ## Compilare
-- `./build.sh` crea `build/Trasferimento file Android.app`
+- `./build.sh` compila l'app e la installa in Applicazioni
+- `./build.sh in <cartella>` la compila in quella cartella, senza installarla
 - `./build.sh prove` esegue le prove con un telefono simulato
 - `./build.sh telefono` esegue le prove con il telefono collegato (chiudi prima l'app). Crea una cartella "Prova Trasferimento …" e alla fine elimina solo quella
 - `./build.sh demo` crea una versione dimostrativa con un telefono simulato
 
 Nome e identificativo dell'app si cambiano nelle prime righe di `build.sh`.
+
+## Comandi Rapidi
+- "Stato del telefono": nome e spazio libero
+- "Copia sul telefono": file in Download, Immagini, Documenti, Musica o Filmati. Se un nome esiste già tiene entrambi i file
+- "Copia foto recenti sul Mac": foto e video degli ultimi giorni in Download, cartella "Foto dal telefono". Salta quelli già presenti
+
+Compaiono dopo la prima apertura dell'app. Servono Xcode completo e un certificato "Apple Development" (basta un Apple ID gratuito).
+Le copie sono state provate solo con il telefono simulato.
 
 ## Com'è fatta
 - `Sorgenti/USB`: accesso al cavo (C, IOKit)

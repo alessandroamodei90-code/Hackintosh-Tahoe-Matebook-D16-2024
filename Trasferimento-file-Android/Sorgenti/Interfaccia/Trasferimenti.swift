@@ -84,16 +84,19 @@ final class TransferCenter: ObservableObject {
 
     var isActive: Bool { jobs.contains(where: \.isActive) }
 
-    func toMac(_ s: MTPSession, _ items: [RemoteItem], into folder: URL) {
+    /// `conflicts`: risposta ai nomi già esistenti decisa in partenza, senza chiedere nulla.
+    @discardableResult
+    func toMac(_ s: MTPSession, _ items: [RemoteItem], into folder: URL, conflicts: ConflictChoice? = nil) -> TransferJob {
         let what = items.count == 1 ? "“\(items[0].name)”" : "\(items.count) elementi"
-        run(TransferJob(.toMac, "Copia di \(what) in “\(FileManager.default.displayName(atPath: folder.path))”", s)) {
+        return run(TransferJob(.toMac, "Copia di \(what) in “\(FileManager.default.displayName(atPath: folder.path))”", s), conflicts) {
             try $0.copier.copyToMac(items, into: folder)
         }
     }
 
-    func toPhone(_ s: MTPSession, _ urls: [URL], storage: UInt32, folder: UInt32, place: String) {
+    @discardableResult
+    func toPhone(_ s: MTPSession, _ urls: [URL], storage: UInt32, folder: UInt32, place: String, conflicts: ConflictChoice? = nil) -> TransferJob {
         let what = urls.count == 1 ? "“\(FileManager.default.displayName(atPath: urls[0].path))”" : "\(urls.count) elementi"
-        run(TransferJob(.toPhone, "Copia di \(what) in “\(place)” sul telefono", s)) {
+        return run(TransferJob(.toPhone, "Copia di \(what) in “\(place)” sul telefono", s), conflicts) {
             try $0.copier.copyToPhone(urls, storage: storage, folder: folder)
         }
     }
@@ -119,7 +122,9 @@ final class TransferCenter: ObservableObject {
         }
     }
 
-    private func run(_ job: TransferJob, _ body: @escaping (TransferJob) throws -> Void) {
+    @discardableResult
+    private func run(_ job: TransferJob, _ conflicts: ConflictChoice? = nil, _ body: @escaping (TransferJob) throws -> Void) -> TransferJob {
+        job.rememberedFile = conflicts; job.rememberedFolder = conflicts
         jobs.removeAll { $0.state == .done && $0.failures.isEmpty || $0.state == .cancelled }
         jobs.append(job)
         job.copier.onProgress = { p in DispatchQueue.main.async { job.update(p) } }
@@ -149,6 +154,7 @@ final class TransferCenter: ObservableObject {
                 self.onFinish(job)
             }
         }
+        return job
     }
 
     private func ask(_ c: Conflict, _ job: TransferJob) -> ConflictChoice? {

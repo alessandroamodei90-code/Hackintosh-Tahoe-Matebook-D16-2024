@@ -34,8 +34,8 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `TurboHWP/` | Sorgenti del kext fatto apposta per il turbo/HWP della CPU (compila con `build.sh`, serve [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), non incluso) |
 | `MicrofonoDMIC/` | Microfono interno: kext + plug-in audio TGLDmic adattati al MateBook (`modifiche_matebook.diff`), script `installa.sh` / `rimuovi.sh`, sorgenti originali in `src/` |
 | `Impronta/` | Spostato in un repository suo. Lettore d'impronte nel tasto di accensione (Goodix GXFP5130) per `sudo` e la schermata di blocco: kext, SSDT, servizio, modulo PAM, agente di sblocco e app Impronta. Vedi [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
-| `Sensori/` | App nella barra dei menu che mostra CPU, GPU, temperature, consumi (watt) e batteria (compila con `build.sh`) |
-| `Trasferimento-file-Android/` | App "Trasferimento file Android" (MTP via USB) |
+| `Sensori/` | App nella barra dei menu che mostra CPU, GPU, temperature, consumi (watt) e batteria. `build.sh` la compila e la installa in Applicazioni. Azioni per Comandi Rapidi: leggi un sensore, riepilogo, mostra la finestra (vedi sotto) |
+| `Trasferimento-file-Android/` | App "Trasferimento file Android" (MTP via USB). `build.sh` la compila e la installa in Applicazioni. Azioni per Comandi Rapidi: stato del telefono, copia file sul telefono, copia le foto recenti sul Mac (vedi sotto) |
 | `DriverWindows/` | Come procurarsi i driver Wi-Fi e trackpad per installare Windows 11 (`LEGGIMI.txt`, in italiano e inglese). I file dei driver non sono inclusi |
 | `plugin-SmoothBacklight/` | Spostato in un repository suo: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (plugin Lilu per la luminosità graduale, con test e lettore del sensore di luce) |
 | Limite di ricarica | Progetto separato: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext e app nella barra dei menu per impostare il limite di ricarica da macOS). La EFI qui contiene già il kext; l'app si compila da quel repository |
@@ -43,6 +43,12 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `SMCBatteryManager-fix/` | Perché macOS poteva mostrare la batteria all'1% per qualche secondo, e la modifica di un byte usata nella EFI qui (in inglese) |
 | `SSDT-sorgenti/` | Sorgenti `.dsl` di tutti gli SSDT in uso, da aprire con MaciASL |
 | `Note/` | Richiesta preparata per WhateverXe (transizioni luminosità). Superata dal plugin SmoothBacklight, la tengo come riferimento |
+
+**Sensori e Trasferimento file Android** si compilano con i soli Xcode Command Line Tools. Con Xcode completo hanno anche
+l'icona a livelli di macOS 26 e le azioni per Comandi Rapidi, che macOS esegue solo se l'app è firmata con un certificato
+"Apple Development" (basta un Apple ID gratuito). I passaggi sono nel [README di SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria/blob/main/README.it.md#comandi-rapidi-siri-e-spotlight);
+gli script trovano il certificato da soli. Un'app firmata contiene il nome del certificato: per condividerne una copia,
+compilala con `SIGN_IDENTITY=-`. Le azioni di copia sono state provate solo con un telefono simulato.
 
 I `config_*_prima_del_*.plist` nelle cartelle TurboHWP e MicrofonoDMIC sono i config salvati prima di ogni modifica (anche quelli senza seriali).
 
