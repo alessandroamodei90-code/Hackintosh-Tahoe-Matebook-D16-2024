@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     var item: NSStatusItem!
     let pop = NSPopover()
     let bar = BarConfig()
+    lazy var desktop = DesktopTemp(mon)
     var window: NSWindow?, settings: NSWindow?
     var interval = 0.0
     let d = UserDefaults.standard
@@ -19,12 +20,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         pop.delegate = self
         if !CommandLine.arguments.contains("--snapshot") { bar.splitFrequencyOnce() }
         bar.onChange = { [weak self] in self?.drawBar() }
-        mon.onUpdate = { [weak self] in self?.drawBar() }
+        mon.onUpdate = { [weak self] in self?.drawBar(); self?.desktop.update() }
+        desktop.openSensori = { [weak self] in self?.showWindow() }
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.applyInterval()
+            self?.applyInterval(); self?.desktop.apply()
         }
         applyInterval()
         drawBar()
+        desktop.apply()
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
             snapshot(to: CommandLine.arguments[i + 1])
         }
@@ -172,9 +175,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             for dark in [false, true] {
                 NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 let tag = dark ? "-scuro" : "-chiaro"
-                showWindow(); showSettings(); toggle()
+                desktop.apply(); showWindow(); showSettings(); toggle()
                 RunLoop.main.run(until: Date().addingTimeInterval(2))
-                for (w, n) in [(window, "finestra"), (settings, "impostazioni"), (pop.contentViewController?.view.window, "pannello")] {
+                for (w, n) in [(window, "finestra"), (settings, "impostazioni"), (pop.contentViewController?.view.window, "pannello"), (desktop.panel, "scrivania")] {
                     if let w { windowPhoto(w, to: URL(fileURLWithPath: dir + "/vero-" + n + tag + ".png")) }
                 }
                 pop.close(); window?.close(); settings?.close()

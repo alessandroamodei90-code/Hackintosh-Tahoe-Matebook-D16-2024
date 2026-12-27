@@ -89,6 +89,7 @@ struct SettingsView: View {
     @ObservedObject var mon: Monitor
     @ObservedObject var bar: BarConfig
     @AppStorage("interval") var interval = 2.0
+    @AppStorage(DesktopTemp.key) var desktopTemp = false
     @State private var login = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -119,6 +120,8 @@ struct SettingsView: View {
             .listStyle(.inset)
             .scrollContentBackground(.hidden)
             .glassCard()
+            Toggle("Temperature sulla scrivania", isOn: $desktopTemp)
+                .help("Un riquadro sotto le finestre: si sposta trascinandolo")
             HStack {
                 Picker("Aggiorna ogni", selection: $interval) { Text("1 s").tag(1.0); Text("2 s").tag(2.0); Text("5 s").tag(5.0) }.fixedSize()
                 Spacer()
