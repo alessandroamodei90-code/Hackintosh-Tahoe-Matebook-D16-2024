@@ -31,6 +31,9 @@ The patch also contains an optional GPU preemption change (upstream #239) that i
 
 - **AirPlay mirroring: the picture was frozen on one Samsung TV.** The Mac drew 60 frames per second but only 8-10 new ones reached
   AirPlay. The cause is not known, and it is not known whether this build is involved.
+- **The GPU can still hang with `-wex-noccs`.** It happened once on 28 December, for about 10 seconds, while two Xcode icon
+  renderers were running together. macOS restarted the GPU, but afterwards a scrolling page in Chrome kept it at 100% with waits
+  of about 70 ms. After a reboot the same page used 13-15%. If the Mac stutters after a hang, reboot.
 - One day of use. Not tested yet: a whole night on battery, USB-C video.
 - After sleep, a few HDMI audio reads fail before it recovers.
 
@@ -48,6 +51,11 @@ git clone https://github.com/b00t0x/WhateverXe && cd WhateverXe
 git checkout 9092eb4
 git apply --index ../whateverxe-d16.patch
 ```
+
+`gpu-frequency-no-limit.patch` is a small optional extra, to apply after the first one. The driver reports the real GPU frequency
+in the `N97GTPowerSample` property, but only 512 times per boot; the patch removes that cap, so that Sensori 1.8 can show the
+frequency all the time. It only affects this reading (four registers, read only). The compiled kext here does **not** include it.
+Tested on 28 December: it boots, and 700 readings in a row succeeded. Sleep has not been tested with it.
 
 Then build it as described in the WhateverXe documentation. License: BSD-3-Clause, see `LICENSE.txt`.
 
@@ -73,8 +81,17 @@ facoltativa (#239), spenta e mai provata qui.
 **Limiti noti**
 - **AirPlay: immagine ferma su una TV Samsung.** Il Mac disegna 60 immagini al secondo, ma ad AirPlay ne arrivano solo 8-10 nuove.
   La causa non è nota, e non si sa se c'entri questa versione.
+- **La GPU può ancora bloccarsi con `-wex-noccs`.** È successo una volta il 28 dicembre, per circa 10 secondi, mentre due programmi
+  di Xcode disegnavano icone insieme. macOS ha riavviato la GPU, ma dopo una pagina che scorreva in Chrome la teneva al 100%, con
+  attese di circa 70 ms. Dopo il riavvio del Mac la stessa pagina usava il 13-15%. Se il Mac va a scatti dopo un blocco, riavvialo.
 - Un solo giorno d'uso. Ancora da provare: una notte intera a batteria, video via USB-C.
 - Dopo la sospensione alcune letture dell'audio HDMI falliscono prima che si riprenda.
 
 **Per provarla**: prima da chiavetta, tenendone una con la EFI 0.8.6. Sostituisci `EFI/OC/Kexts/WhateverXe.kext` e aggiungi
 `-wex-plane-pitch -wex-noccs -wex-hdmi-audio` ai boot-arg. Per tornare indietro rimetti il kext di prima e togli i tre boot-arg.
+
+**Sorgenti**: `whateverxe-d16.patch` è la differenza completa dalla 0.8.7 ufficiale (comandi sopra). `gpu-frequency-no-limit.patch` è
+un'aggiunta facoltativa, da applicare dopo la prima. Il driver comunica la frequenza reale della GPU nella proprietà
+`N97GTPowerSample`, ma solo 512 volte per avvio; la patch toglie il limite, così Sensori 1.8 può mostrarla sempre. Riguarda solo
+questa lettura (quattro registri, in sola lettura). Il kext compilato qui **non** la contiene. Provata il 28 dicembre: si avvia e 700
+letture di fila sono riuscite. La sospensione con questa patch non è ancora stata provata.

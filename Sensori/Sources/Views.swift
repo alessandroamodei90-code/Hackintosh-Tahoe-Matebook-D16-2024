@@ -211,6 +211,33 @@ struct Section<Main: View, Detail: View>: View {
     }
 }
 
+/// Dopo un blocco la grafica riparte da sola, ma può restare lenta fino al riavvio.
+struct HangBanner: View {
+    let s: Snapshot
+    @AppStorage(GPUHang.hiddenKey) private var hidden = 0.0
+    static func title(_ t: Date) -> String {
+        let f = DateFormatter(); f.locale = Fmt.it
+        f.dateFormat = Calendar.current.isDateInToday(t) ? "'alle' HH:mm" : "'il' d MMMM 'alle' HH:mm"
+        return "La grafica si è bloccata " + f.string(from: t)
+    }
+    var body: some View {
+        if let t = GPUHang.visible(s, hidden: hidden) {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.warn).font(.system(size: 15))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Self.title(t)).font(.system(size: 12, weight: .semibold))
+                    Text("È ripartita da sola, ma può restare lenta. Se il Mac va a scatti, riavvialo.")
+                        .font(.system(size: 11)).foregroundStyle(.secondary)
+                }.fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button { hidden = t.timeIntervalSince1970 } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).frame(width: 18, height: 18).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Nascondi fino al prossimo blocco").accessibilityLabel("Nascondi avviso")
+            }
+            .padding(10).glassCard()
+        }
+    }
+}
+
 struct Panel: View {
     @ObservedObject var mon: Monitor
     var openWindow: () -> Void = {}
@@ -237,6 +264,7 @@ struct Panel: View {
 
     @ViewBuilder func sections(_ s: Snapshot) -> some View {
         VStack(spacing: 8) {
+            HangBanner(s: s)
             Section("cpu", "CPU", "cpu", s.cpu.map(Fmt.pct) ?? "–") {
                 Chart(mon: mon, series: [.init(metric: .cpu, color: .s1)])
                 CoreBars(cores: s.cores, ghz: s.coreGHz)
@@ -288,6 +316,7 @@ struct Panel: View {
                 Section("gpu", "GPU", "display", s.gpu.map(Fmt.pct) ?? s.gpuWatt.map(Fmt.watt) ?? "–") {
                     Chart(mon: mon, series: [.init(metric: s.gpu != nil ? .gpu : .gpuWatt, color: .s1)], height: 30)
                     if s.gpu != nil, let w = s.gpuWatt { Row(k: "Potenza", v: Fmt.watt(w)) }
+                    if let f = s.gpuMHz { Row(k: "Frequenza", v: Metric.gpuMHz.text(f)) }
                 } detail: {
                     if let m = s.gpuMem { Row(k: "Memoria in uso", v: Fmt.gb(m)) }
                 }
@@ -350,6 +379,7 @@ struct Dashboard: View {
         .init(id: "Rete", series: [.init(metric: .rx, color: .s1), .init(metric: .tx, color: .s2)]),
         .init(id: "Disco", series: [.init(metric: .diskRead, color: .s1), .init(metric: .diskWrite, color: .s2)]),
         .init(id: "Uso GPU", series: [.init(metric: .gpu, color: .s1)]),
+        .init(id: "Frequenza GPU", series: [.init(metric: .gpuMHz, color: .s1)]),
         .init(id: "Potenza GPU", series: [.init(metric: .gpuWatt, color: .s1)]),
         .init(id: "Segnale Wi-Fi", series: [.init(metric: .rssi, color: .s1)]),
     ]
@@ -375,6 +405,7 @@ struct Dashboard: View {
 
     var content: some View {
         VStack(alignment: .leading, spacing: 12) {
+            HangBanner(s: mon.now)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 290), spacing: 12)], spacing: 12) {
                 ForEach(cards.filter { c in c.series.contains { mon.stats[$0.metric] != nil } }) { c in
                     VStack(alignment: .leading, spacing: 8) {

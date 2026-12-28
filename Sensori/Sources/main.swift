@@ -42,8 +42,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     func drawBar() {
         let s = mon.now, items = bar.items
+        let hang = GPUHang.visible(s, hidden: d.double(forKey: GPUHang.hiddenKey)) != nil
+        item.button?.toolTip = hang ? "La grafica si è bloccata: apri per i dettagli" : nil
         guard !items.isEmpty else {
-            item.button?.image = NSImage(systemSymbolName: "gauge.medium", accessibilityDescription: "Sensori")
+            item.button?.image = NSImage(systemSymbolName: hang ? "exclamationmark.triangle.fill" : "gauge.medium", accessibilityDescription: hang ? "Sensori: blocco della grafica" : "Sensori")
             return
         }
         let small: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 7.5, weight: .semibold)]
@@ -53,13 +55,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // larghezza minima fissa per colonna, così la barra non balla
         let gap: CGFloat = 6
         let widths = items.map { i in
-            i.label.map { ceil(max(width($0, small), width("100%", big), width(i.short(s), big))) } ?? 58
+            i.label.map { ceil(max(width($0, small), width(i == .gpuFreq ? "1200 MHz" : "100%", big), width(i.short(s), big))) } ?? 58
         }
-        let total = widths.reduce(0, +) + CGFloat(items.count - 1) * gap
+        let sign = hang ? NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium).applying(.init(paletteColors: [.black, NSColor(Color.warn)]))) : nil
+        let lead = sign.map { ceil($0.size.width) + gap } ?? 0
+        let total = lead + widths.reduce(0, +) + CGFloat(items.count - 1) * gap
         let heats = items.map { i in s.heat(i.metrics[0]) }
-        let colored = heats.contains { $0 != .normal }
+        let colored = hang || heats.contains { $0 != .normal }
         let img = NSImage(size: NSSize(width: total, height: 22), flipped: true) { _ in
-            var x: CGFloat = 0
+            sign?.draw(in: NSRect(x: 0, y: (22 - sign!.size.height) / 2, width: sign!.size.width, height: sign!.size.height), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            var x = lead
             // con una pastiglia colorata l'immagine non è più "template":
             // il testo prende da sé il colore adatto alla barra chiara o scura
             let ink = colored ? NSColor.labelColor : NSColor.black
@@ -88,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         img.isTemplate = !colored
         item.button?.image = img
-        item.button?.setAccessibilityLabel("Sensori: " + items.map { "\($0.name) \($0.long(s))" }.joined(separator: ", "))
+        item.button?.setAccessibilityLabel("Sensori: " + (hang ? "blocco della grafica, " : "") + items.map { "\($0.name) \($0.long(s))" }.joined(separator: ", "))
     }
 
     @objc func toggle() {

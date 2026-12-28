@@ -3,13 +3,13 @@ import ServiceManagement
 
 /// Un sensore che può stare nella barra dei menu.
 enum BarItem: String, CaseIterable, Identifiable {
-    case cpu, ghzP, ghzE, ghz, ghzMax, temp, watt, volt, gpu, gpuWatt, mem, net, disk, ssdTemp, rssi, battery
+    case cpu, ghzP, ghzE, ghz, ghzMax, temp, watt, volt, gpu, gpuFreq, gpuWatt, mem, net, disk, ssdTemp, rssi, battery
     var id: String { rawValue }
 
     var metrics: [Metric] {
         switch self {
         case .cpu: [.cpu]; case .ghzP: [.cpuGHzP]; case .ghzE: [.cpuGHzE]; case .ghz: [.cpuGHz]; case .ghzMax: [.cpuGHzMax]; case .temp: [.cpuTemp]
-        case .watt: [.cpuWatt]; case .volt: [.cpuVolt]; case .gpu: [.gpu]; case .gpuWatt: [.gpuWatt]
+        case .watt: [.cpuWatt]; case .volt: [.cpuVolt]; case .gpu: [.gpu]; case .gpuFreq: [.gpuMHz]; case .gpuWatt: [.gpuWatt]
         case .mem: [.mem]; case .net: [.tx, .rx]; case .disk: [.diskRead, .diskWrite]
         case .ssdTemp: [.ssdTemp]; case .rssi: [.rssi]; case .battery: [.battery]
         }
@@ -24,7 +24,7 @@ enum BarItem: String, CaseIterable, Identifiable {
     var label: String? {
         switch self {
         case .cpu: "CPU"; case .ghzP: "P FREQ"; case .ghzE: "E FREQ"; case .ghz: "CPU FREQ"; case .ghzMax: "GHZ MAX"; case .temp: "TEMP"; case .watt: "CPU W"; case .volt: "VOLT"
-        case .gpu: "GPU"; case .gpuWatt: "GPU W"; case .mem: "RAM"; case .ssdTemp: "SSD"; case .rssi: "WI-FI"; case .battery: "BATT"
+        case .gpu: "GPU"; case .gpuFreq: "GPU FREQ"; case .gpuWatt: "GPU W"; case .mem: "RAM"; case .ssdTemp: "SSD"; case .rssi: "WI-FI"; case .battery: "BATT"
         case .net, .disk: nil
         }
     }
@@ -38,6 +38,7 @@ enum BarItem: String, CaseIterable, Identifiable {
         case .ghz, .ghzMax, .ghzP, .ghzE: return Fmt.n(v, 1) + " GHz"
         case .watt, .gpuWatt: return Fmt.watt(v)
         case .volt: return Fmt.n(v, 2)
+        case .gpuFreq: return v > 0 ? Fmt.n(v) + " MHz" : "riposo"
         default: return Fmt.n(v)
         }
     }

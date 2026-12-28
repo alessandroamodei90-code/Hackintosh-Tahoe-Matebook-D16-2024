@@ -8,6 +8,19 @@ struct Proc: Identifiable { let id: Int; let cpu: Double; let mem: Double; let n
 /// Temperatura di un punto interno, con il nome che gli dà il BIOS.
 struct BoardTemp: Identifiable { let name: String; let c: Double; var id: String { name } }
 
+enum GPUHang {
+    static func last(in names: [String], after boot: Date) -> Date? {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd-HHmmss"
+        return names.filter { $0.hasSuffix(".gpuRestart") }
+            .compactMap { n in n.range(of: #"\d{4}-\d{2}-\d{2}-\d{6}"#, options: .regularExpression).flatMap { r in f.date(from: String(n[r])) } }
+            .filter { $0 > boot && $0 < Date().addingTimeInterval(60) }.max()
+    }
+    /// L'avviso si può nascondere: torna solo se la grafica si blocca di nuovo.
+    static let hiddenKey = "gpuHang.hidden"
+    static func visible(_ s: Snapshot, hidden: Double) -> Date? { s.gpuHang.flatMap { $0.timeIntervalSince1970 > hidden ? $0 : nil } }
+}
+
 /// Una lettura completa. I campi nil sono sensori che non hanno risposto.
 struct Snapshot {
     var date = Date()
@@ -22,6 +35,8 @@ struct Snapshot {
     var fans: [Double] = []
     var board: [BoardTemp] = []
     var gpu: Double?, gpuMem: Double?
+    var gpuMHz: Double?   // 0 = a riposo
+    var gpuHang: Date?    // ultimo blocco della grafica dopo l'avvio
     var memTotal = Double(ProcessInfo.processInfo.physicalMemory)
     var memApp = 0.0, memWired = 0.0, memCompressed = 0.0
     var swapUsed: Double?
@@ -47,6 +62,8 @@ final class Sampler {
     private var tick = 0
     private var gpuCounterWorks = false
     private var nvmeMisses = 0
+    private var gpuLimited = false
+    private var gpuClock: (at: TimeInterval, mhz: Double)?, gpuAwake: (at: TimeInterval, mhz: Double)?
     private var fanMisses = 0, tempMisses = 0, secondFan = false
     private var slow = Snapshot()   // valori letti più di rado
     /// L'elenco dei programmi si vede solo nel pannello: quando è chiuso non si lancia "ps".
@@ -100,6 +117,7 @@ final class Sampler {
             // tempo con la GPU sveglia: attendibile anche dove il contatore del driver è fermo
             if s.gpu == nil, perf.gpuBusy >= 0 { s.gpu = perf.gpuBusy }
         }
+        s.gpuMHz = gpuFrequency(now, busy: s.gpu ?? 0)
 
         var r: UInt64 = 0, t: UInt64 = 0
         if hw_net_bytes(&r, &t) {
@@ -119,6 +137,7 @@ final class Sampler {
         if tick % 3 == 0 { readSlow() }
         tick += 1
         s.nvme = slow.nvme; s.diskFree = slow.diskFree; s.diskTotal = slow.diskTotal
+        s.gpuHang = slow.gpuHang
         s.rssi = slow.rssi; s.linkRate = slow.linkRate; s.ip = slow.ip
         // solo per le verifiche: simula una temperatura insieme a --snapshot
         if CommandLine.arguments.contains("--snapshot"), let t = UserDefaults.standard.object(forKey: "fakeTemp") as? String, let v = Double(t) {
@@ -141,6 +160,36 @@ final class Sampler {
         // se la seconda ventola non esiste il controller può rispondere 0: si mostra dopo averla vista girare
         if n > 1, r[1] > 0 { secondFan = true }
         return Array(r.prefix(secondFan ? n : 1))
+    }
+
+    /// 0 = la GPU dorme. Con un driver che limita le letture si legge solo a pannello aperto, al più una volta ogni 4 secondi.
+    private func gpuFrequency(_ now: TimeInterval, busy: Double) -> Double? {
+        if CommandLine.arguments.contains("--snapshot"), UserDefaults.standard.string(forKey: "fakeFans") != nil { return 1150 }
+        guard wantsProcesses || !gpuLimited else { gpuClock = nil; return nil }
+        if !gpuLimited || gpuClock.map({ now - $0.at >= 3.9 }) ?? true {
+            // La GPU si addormenta anche tra un'immagine e l'altra: se lavora un poco, la si osserva per la durata di un fotogramma (circa 17 ms).
+            var best = 0.0
+            for i in 0..<(gpuLimited || busy < 2 ? 1 : 16) {
+                if i > 0 { usleep(1000) }
+                var v = 0.0
+                guard hw_gpu_mhz(&v, &gpuLimited) else { gpuClock = nil; return nil }
+                best = max(best, v)
+                if gpuLimited || best >= 1000 { break }
+            }
+            gpuClock = (now, best)
+            if best > 0 { gpuAwake = (now, best) }
+        }
+        guard let c = gpuClock else { return nil }
+        if c.mhz == 0, busy >= (gpuLimited ? 20 : 5), let a = gpuAwake, now - a.at < (gpuLimited ? 20 : 6) { return a.mhz }
+        return c.mhz
+    }
+
+    /// Ultimo blocco della grafica dopo l'avvio. A ogni blocco macOS salva un rapporto "Kernel_AAAA-MM-GG-HHMMSS_….gpuRestart".
+    private func lastHang() -> Date? {
+        var dir = "/Library/Logs/DiagnosticReports"
+        if CommandLine.arguments.contains("--snapshot"), let f = UserDefaults.standard.string(forKey: "fakeReports") { dir = f }
+        let names = [dir, dir + "/Retired"].flatMap { (try? FileManager.default.contentsOfDirectory(atPath: $0)) ?? [] }
+        return GPUHang.last(in: names, after: Date().addingTimeInterval(-bootUptime()))
     }
 
     private func boardTemps() -> [BoardTemp] {
@@ -168,6 +217,7 @@ final class Sampler {
         slow.rssi = rssi < 0 ? rssi : nil
         slow.linkRate = wifi.map { $0.transmitRate() }.flatMap { $0 > 0 ? $0 : nil }
         slow.ip = localIP()
+        slow.gpuHang = lastHang()
         if wantsProcesses || slow.topCPU.isEmpty { processes() }   // la prima volta sempre, così il pannello non si apre vuoto
     }
 

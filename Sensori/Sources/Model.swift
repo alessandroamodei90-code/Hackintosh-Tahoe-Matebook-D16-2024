@@ -19,12 +19,12 @@ enum Fmt {
 }
 
 enum Metric: String, CaseIterable, Identifiable, Sendable {
-    case cpu, cpuGHzP, cpuGHzE, cpuGHz, cpuGHzMax, cpuTemp, cpuWatt, cpuVolt, gpu, gpuWatt, mem, rx, tx, rssi, diskRead, diskWrite, ssdTemp, battery
+    case cpu, cpuGHzP, cpuGHzE, cpuGHz, cpuGHzMax, cpuTemp, cpuWatt, cpuVolt, gpu, gpuMHz, gpuWatt, mem, rx, tx, rssi, diskRead, diskWrite, ssdTemp, battery
     var id: String { rawValue }
     var name: String {
         switch self {
         case .cpu: "Uso CPU"; case .cpuGHzP: "Frequenza core P"; case .cpuGHzE: "Frequenza core E"; case .cpuGHz: "Frequenza media CPU"; case .cpuGHzMax: "Frequenza core più veloce"; case .cpuTemp: "Temperatura CPU"; case .cpuWatt: "Potenza CPU"; case .cpuVolt: "Tensione CPU"
-        case .gpu: "Uso GPU"; case .gpuWatt: "Potenza GPU"; case .mem: "Uso memoria"
+        case .gpu: "Uso GPU"; case .gpuMHz: "Frequenza GPU"; case .gpuWatt: "Potenza GPU"; case .mem: "Uso memoria"
         case .rx: "Download"; case .tx: "Upload"; case .rssi: "Segnale Wi-Fi"
         case .diskRead: "Lettura disco"; case .diskWrite: "Scrittura disco"; case .ssdTemp: "Temperatura SSD"; case .battery: "Carica batteria"
         }
@@ -32,7 +32,7 @@ enum Metric: String, CaseIterable, Identifiable, Sendable {
     func value(_ s: Snapshot) -> Double? {
         switch self {
         case .cpu: s.cpu; case .cpuGHzP: s.ghz(CPUSpec.current.pThreads); case .cpuGHzE: s.ghz(CPUSpec.current.eThreads); case .cpuGHz: s.cpuGHz; case .cpuGHzMax: s.cpuGHzMax; case .cpuTemp: s.cpuTemp; case .cpuWatt: s.cpuWatt; case .cpuVolt: s.cpuVolt
-        case .gpu: s.gpu; case .gpuWatt: s.gpuWatt; case .mem: s.memPct
+        case .gpu: s.gpu; case .gpuMHz: s.gpuMHz; case .gpuWatt: s.gpuWatt; case .mem: s.memPct
         case .rx: s.rx; case .tx: s.tx; case .rssi: s.rssi
         case .diskRead: s.diskRead; case .diskWrite: s.diskWrite; case .ssdTemp: s.nvme?.tempC; case .battery: s.batPct
         }
@@ -43,6 +43,7 @@ enum Metric: String, CaseIterable, Identifiable, Sendable {
         case .cpuTemp, .ssdTemp: Fmt.temp(v)
         case .cpuWatt, .gpuWatt: Fmt.watt(v)
         case .cpuVolt: Fmt.n(v, 2) + " V"
+        case .gpuMHz: v > 0 ? Fmt.n(v) + " MHz" : "a riposo"
         case .cpuGHz, .cpuGHzMax, .cpuGHzP, .cpuGHzE: Fmt.ghz(v)
         case .rssi: Fmt.n(v) + " dBm"
         case .rx, .tx, .diskRead, .diskWrite: Fmt.rate(v)
@@ -72,7 +73,7 @@ enum Metric: String, CaseIterable, Identifiable, Sendable {
     }
     /// Minimo fondo scala, per non ingigantire il rumore.
     var floor: Double {
-        switch self { case .cpuWatt: 15; case .gpuWatt: 5; case .cpuVolt: 1.5; default: 100_000 }
+        switch self { case .cpuWatt: 15; case .gpuWatt: 5; case .gpuMHz: 1200; case .cpuVolt: 1.5; default: 100_000 }
     }
 }
 
@@ -170,6 +171,7 @@ final class Monitor: ObservableObject {
             guard let v = m.value(s) else { continue }
             history[m, default: []].append(Point(t: s.date, v: v))
             if let i = history[m]!.firstIndex(where: { $0.t >= cutoff }), i > 60 { history[m]!.removeFirst(i) }
+            if m == .gpuMHz, v == 0 { continue }   // minimo e media solo da sveglia
             var x = stats[m] ?? Stat(min: v, max: v, sum: 0, n: 0)
             x.min = min(x.min, v); x.max = max(x.max, v); x.sum += v; x.n += 1
             stats[m] = x
@@ -201,7 +203,7 @@ final class Monitor: ObservableObject {
         let unit: (Metric) -> String = {
             switch $0 {
             case .cpu, .gpu, .mem, .battery: "%"; case .cpuTemp, .ssdTemp: "°C"; case .cpuWatt, .gpuWatt: "W"
-            case .cpuVolt: "V"; case .cpuGHz, .cpuGHzMax, .cpuGHzP, .cpuGHzE: "GHz"; case .rssi: "dBm"; default: "byte/s"
+            case .cpuVolt: "V"; case .gpuMHz: "MHz"; case .cpuGHz, .cpuGHzMax, .cpuGHzP, .cpuGHzE: "GHz"; case .rssi: "dBm"; default: "byte/s"
             }
         }
         var out = "Ora," + used.map { "\($0.name) (\(unit($0)))" }.joined(separator: ",") + "\n"

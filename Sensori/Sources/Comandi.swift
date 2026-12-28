@@ -8,7 +8,7 @@ extension Metric: AppEnum {
     static let caseDisplayRepresentations: [Metric: DisplayRepresentation] = [
         .cpu: "Uso CPU", .cpuTemp: "Temperatura CPU", .cpuWatt: "Potenza CPU", .cpuVolt: "Tensione CPU",
         .cpuGHzP: "Frequenza core P", .cpuGHzE: "Frequenza core E", .cpuGHz: "Frequenza media CPU",
-        .cpuGHzMax: "Frequenza core più veloce", .gpu: "Uso GPU", .gpuWatt: "Potenza GPU", .mem: "Uso memoria",
+        .cpuGHzMax: "Frequenza core più veloce", .gpu: "Uso GPU", .gpuMHz: "Frequenza GPU", .gpuWatt: "Potenza GPU", .mem: "Uso memoria",
         .rx: "Download", .tx: "Upload", .rssi: "Segnale Wi-Fi", .diskRead: "Lettura disco", .diskWrite: "Scrittura disco",
         .ssdTemp: "Temperatura SSD", .battery: "Carica batteria",
     ]

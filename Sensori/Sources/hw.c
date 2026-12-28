@@ -303,3 +303,34 @@ bool hw_perf_read(hw_perf *o) {
     bool was = primed; primed = true;
     return was;
 }
+
+// ---- Frequenza reale della GPU (WhateverXe, proprietà N97GTPowerSample) ----
+// 16 valori a 64 bit: [1] valido, [3] RPSTAT1 (bit 19:11, passi di 50/3 MHz), [11] letture già fatte dall'avvio, sempre 0 se non c'è un limite.
+bool hw_gpu_mhz(double *mhz, bool *limited) {
+    static io_service_t node; static bool searched, finished;
+    if (finished) return false;
+    if (!searched) {
+        searched = true;
+        io_iterator_t it;
+        if (IORegistryCreateIterator(0, kIOServicePlane, kIORegistryIterateRecursively, &it) != KERN_SUCCESS) return false;
+        for (io_service_t s; !node && (s = IOIteratorNext(it)); ) {
+            io_name_t cls;
+            if (IOObjectGetClass(s, cls) == KERN_SUCCESS && !strcmp(cls, "AppleIntelFramebufferController")) node = s;
+            else IOObjectRelease(s);
+        }
+        IOObjectRelease(it);
+    }
+    if (!node) return false;
+    CFTypeRef d = IORegistryEntryCreateCFProperty(node, CFSTR("N97GTPowerSample"), NULL, 0);
+    if (!d) return false;
+    uint64_t q[16] = {0};
+    bool ok = CFGetTypeID(d) == CFDataGetTypeID() && CFDataGetLength(d) >= (CFIndex)sizeof q;
+    if (ok) memcpy(q, CFDataGetBytePtr(d), sizeof q);
+    CFRelease(d);
+    if (!ok || (q[0] != 285 && q[0] != 1285)) { finished = true; return false; }
+    *limited = q[11] > 0;
+    if (q[11] >= 450) finished = true;
+    if (q[1] != 1) return false;
+    *mhz = (double)((q[3] >> 11) & 511) * 50 / 3;
+    return true;
+}

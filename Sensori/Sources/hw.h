@@ -18,3 +18,6 @@ typedef struct {
 /// Frequenza media di ogni CPU logica (mentre era attiva) e uso GPU dall'ultima chiamata.
 /// ghz[i] = 0 se non misurabile; avgGHz = 0 e gpuBusy = -1 se la fonte manca.
 bool hw_perf_read(hw_perf *out);
+/// Frequenza reale della GPU in MHz dal driver WhateverXe, 0 se in quel momento dorme. Restituisce false se manca.
+/// Alcune versioni del driver concedono 512 letture per avvio: allora limited diventa true e qui ci si ferma a 450.
+bool hw_gpu_mhz(double *mhz, bool *limited);

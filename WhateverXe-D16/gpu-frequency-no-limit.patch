@@ -1,0 +1,22 @@
+diff --git a/WhateverXe/kern_xe.cpp b/WhateverXe/kern_xe.cpp
+index 2eec94b..c232322 100644
+--- a/WhateverXe/kern_xe.cpp
++++ b/WhateverXe/kern_xe.cpp
+@@ -4991,15 +4991,14 @@ static Display13FBPowerContext display13FBPower;
+ // Use the retained, uncached BAR owner. These GT mirrors require no forcewake,
+ // mailbox transaction, MMIO write or native policy intervention.
+ // Schema 1285 matches r285 slots; slot15 is the current RP_STATE_CAP mirror.
++// Slot 11 stays 0: four passive reads per request need no per-boot limit here.
+ static bool adlnGTPowerSerialize(void *target,void *,OSSerialize *serializer) {
+- static uint32_t reads=0;
+  uint64_t q[16] {1285};auto &c=display13FBPower;
+- q[11]=__atomic_fetch_add(&reads,1U,__ATOMIC_RELAXED);
+  q[12]=__atomic_load_n(&tglHostRPSCalls,__ATOMIC_RELAXED);
+  q[13]=__atomic_load_n(&tglHostRPSAnswered,__ATOMIC_RELAXED);
+  q[14]=__atomic_load_n(&tglHostRPSLast,__ATOMIC_RELAXED);
+  auto service=static_cast<IOService *>(target);
+- if(q[11]<512 && service && c.controller==target && service->getMetaClass()->getClassSize()>=0x1C20 &&
++ if(service && c.controller==target && service->getMetaClass()->getClassSize()>=0x1C20 &&
+     c.access && c.map && c.map->getLength()==0x1000000 && c.map->getVirtualAddress() &&
+     Display13FBMemory::field<void *>(target,0xC40)==c.access &&
+     ::adlnWriterMappingBound() &&
