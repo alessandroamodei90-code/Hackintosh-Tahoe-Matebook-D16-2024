@@ -36,11 +36,11 @@ Folder and file names are in Italian; this table says what each one is.
 | `TurboHWP/` | Source of a kext made for the CPU's turbo/HWP (build with `build.sh`; needs [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), not included) |
 | `MicrofonoDMIC/` | Internal microphone: TGLDmic kext + audio plug-in adapted to the MateBook (`modifiche_matebook.diff`), `installa.sh` (install) / `rimuovi.sh` (remove) scripts, original sources in `src/` |
 | `Impronta/` | Moved to its own repository. Fingerprint reader in the power button (Goodix GXFP5130) for `sudo` and the lock screen: kext, SSDT, daemon, PAM module, unlock agent and the Impronta app. See [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
-| `Sensori/` | Menu bar app showing CPU, GPU, temperatures, power draw (watts) and battery. An optional tile on the desktop (off by default, turn it on in the settings) shows the CPU and SSD temperatures live, with a 10-minute chart; it is drawn by the app, it is not a macOS widget. The list of the busiest programs is read only while the menu bar panel is open. `build.sh` builds it and installs it in /Applications. Shortcuts actions: read a sensor, summary, show the window (see below) |
+| `Sensori/` | Menu bar app showing CPU, GPU, temperatures, power draw (watts) and battery. An optional tile on the desktop (off by default, turn it on in the settings) shows the CPU and SSD temperatures live, with a 10-minute chart; it is drawn by the app, it is not a macOS widget. The list of the busiest programs is read only while the menu bar panel is open; so are the speed of the two fans and six internal temperatures, which need SogliaBatteria.kext 1.1. `build.sh` builds it and installs it in /Applications. Shortcuts actions: read a sensor, summary, show the window (see below) |
 | `Trasferimento-file-Android/` | "Trasferimento file Android" (Android file transfer) app, MTP over USB. `build.sh` builds it and installs it in /Applications. Shortcuts actions: phone status, copy files to the phone, copy recent photos to the Mac (see below) |
 | `DriverWindows/` | How to get the Wi-Fi and trackpad drivers for installing Windows 11 (`LEGGIMI.txt`, Italian and English). The driver files themselves are not included |
 | `plugin-SmoothBacklight/` | Moved to its own repository: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (Lilu plugin for smooth brightness changes, with tests and the light sensor reader) |
-| Battery charge limit | Separate project: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext and menu bar app to set the charge limit from macOS). The EFI here already includes the kext; the app is built from that repository |
+| Battery charge limit | Separate project: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext and menu bar app to set the charge limit from macOS). The EFI here includes kext 1.0.0, which sets the limit only; fans, temperatures, performance mode and Fn lock need 1.1, to be built from its source. The app is built from that repository |
 | Real battery percentage | Separate project: [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale) (kext that stops macOS stretching the battery percentage). The EFI here includes it |
 | `SMCBatteryManager-fix/` | Why macOS could show 1% battery for a few seconds, and the one-byte patch used in the EFI here |
 | `SSDT-sorgenti/` | `.dsl` sources of every SSDT in use, to open with MaciASL |
@@ -130,7 +130,8 @@ The older `skip IBF SCI wait after first timeout` patch is kept, disabled.
 **CPU** – CpuTopologyRebuild (`ctrsmt=full`), "force HT enabled" patch, `lilucpu=16`, TurboHWP.kext.
 
 **Battery charge limit** – SogliaBatteria.kext calls the BIOS method behind the Huawei WMI interface (`\_SB.WMI1`, `WMAA`) to
-read and set the charge thresholds; a menu bar app offers the presets. At boot it only reads. Details: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria).
+read and set the charge thresholds; a menu bar app offers the presets. At boot it only reads. Version 1.1 also reads fans and temperatures and
+switches performance mode and Fn lock. Details: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria).
 
 **Momentary 1% battery** – SMCBatteryManager 1.3.8 clears its values for a few milliseconds when the battery becomes full or starts
 discharging; if macOS reads them right then, it shows 1%. The EFI has the official RELEASE build with one byte changed. Details

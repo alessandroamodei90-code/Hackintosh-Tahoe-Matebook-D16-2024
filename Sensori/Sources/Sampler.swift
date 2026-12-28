@@ -5,6 +5,9 @@ import CoreWLAN
 
 struct Proc: Identifiable { let id: Int; let cpu: Double; let mem: Double; let name: String }
 
+/// Temperatura di un punto interno, con il nome che gli dà il BIOS.
+struct BoardTemp: Identifiable { let name: String; let c: Double; var id: String { name } }
+
 /// Una lettura completa. I campi nil sono sensori che non hanno risposto.
 struct Snapshot {
     var date = Date()
@@ -17,6 +20,7 @@ struct Snapshot {
     var cpuGHz: Double?, cpuGHzMax: Double?
     var coreGHz: [Double] = [], coreActive: [Double] = []
     var fans: [Double] = []
+    var board: [BoardTemp] = []
     var gpu: Double?, gpuMem: Double?
     var memTotal = Double(ProcessInfo.processInfo.physicalMemory)
     var memApp = 0.0, memWired = 0.0, memCompressed = 0.0
@@ -43,6 +47,7 @@ final class Sampler {
     private var tick = 0
     private var gpuCounterWorks = false
     private var nvmeMisses = 0
+    private var fanMisses = 0, tempMisses = 0, secondFan = false
     private var slow = Snapshot()   // valori letti più di rado
     /// L'elenco dei programmi si vede solo nel pannello: quando è chiuso non si lancia "ps".
     private(set) var wantsProcesses = false
@@ -51,6 +56,7 @@ final class Sampler {
     func setWantsProcesses(_ on: Bool) -> (cpu: [Proc], mem: [Proc])? {
         guard on != wantsProcesses else { return nil }
         wantsProcesses = on
+        fanMisses = 0; tempMisses = 0
         guard on else { return nil }
         processes()
         return (slow.topCPU, slow.topMem)
@@ -77,6 +83,8 @@ final class Sampler {
         s.gpuWatt = smc("PCPG")
         s.cpuVolt = smc("VC0C")
         s.fans = (0..<min(Int(smc("FNum") ?? 0), 8)).compactMap { smc("F\($0)Ac") }
+        if s.fans.isEmpty { s.fans = huaweiFans() }
+        s.board = boardTemps()
         gpu(&s); battery(&s)
         var perf = hw_perf()
         if hw_perf_read(&perf) {
@@ -118,6 +126,33 @@ final class Sampler {
         }
         s.topCPU = slow.topCPU; s.topMem = slow.topMem
         return s
+    }
+
+    /// Ogni lettura occupa il controller del portatile: solo a pannello aperto, e dopo 3 errori si smette fino alla riapertura.
+    private func huaweiFans() -> [Double] {
+        if CommandLine.arguments.contains("--snapshot"), let t = UserDefaults.standard.string(forKey: "fakeFans") {
+            return t.split(separator: "/").compactMap { Double($0) }
+        }
+        guard wantsProcesses, fanMisses < 3 else { return [] }
+        var r = [0.0, 0.0]
+        let n = Int(hw_fans_read(&r))
+        guard n > 0 else { fanMisses += 1; return [] }
+        fanMisses = 0
+        // se la seconda ventola non esiste il controller può rispondere 0: si mostra dopo averla vista girare
+        if n > 1, r[1] > 0 { secondFan = true }
+        return Array(r.prefix(secondFan ? n : 1))
+    }
+
+    private func boardTemps() -> [BoardTemp] {
+        let names = ["Batteria", "Memoria RAM", "Circuito di ricarica", "Porta USB-C", "Tastiera", "Uscita aria"]
+        var t = [Double](repeating: .nan, count: names.count)
+        if CommandLine.arguments.contains("--snapshot"), UserDefaults.standard.string(forKey: "fakeFans") != nil { t = [31, 42, 38, 36, 33, 40] }
+        else {
+            guard wantsProcesses, tempMisses < 3 else { return [] }
+            guard hw_board_temps(&t) else { tempMisses += 1; return [] }
+            tempMisses = 0
+        }
+        return zip(names, t).filter { $1.isFinite }.map { BoardTemp(name: $0, c: $1) }
     }
 
     private func readSlow() {

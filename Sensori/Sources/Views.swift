@@ -321,6 +321,11 @@ struct Panel: View {
                     if let v = s.batVolt { Row(k: "Tensione", v: Fmt.n(v, 2) + " V") }
                 }
             }
+            if let hot = s.board.max(by: { $0.c < $1.c }) {
+                Section("board", "Temperature interne", "thermometer.medium", Fmt.temp(hot.c)) {
+                    Row(k: "Punto più caldo", v: hot.name)
+                } detail: { ForEach(s.board) { Row(k: $0.name, v: Fmt.temp($0.c)) } }
+            }
             if !s.fans.isEmpty {
                 Section("fan", "Ventole", "fanblades", Fmt.n(s.fans.max() ?? 0) + " giri/min") { EmptyView() } detail: {
                     ForEach(Array(s.fans.enumerated()), id: \.offset) { i, r in Row(k: "Ventola \(i + 1)", v: Fmt.n(r) + " giri/min") }

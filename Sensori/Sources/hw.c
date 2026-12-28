@@ -65,6 +65,49 @@ bool hw_smc_read(const char *key, double *value) {
     return false;
 }
 
+// ---- Ventole Huawei ----
+int hw_fans_read(double rpm[2]) {
+    io_service_t s = IOServiceGetMatchingService(0, IOServiceMatching("SogliaBatteria"));
+    if (!s) return 0;
+    int n = 0;
+    const void *k = CFSTR("ReadFans"), *v = kCFBooleanTrue;
+    CFDictionaryRef d = CFDictionaryCreate(NULL, &k, &v, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    // Una versione vecchia del kext risponde "non supportato" senza fare nulla.
+    if (d && IORegistryEntrySetCFProperties(s, d) == KERN_SUCCESS) {
+        CFStringRef names[2] = { CFSTR("Fan0RPM"), CFSTR("Fan1RPM") };
+        for (int i = 0; i < 2; i++) {
+            CFTypeRef x = IORegistryEntryCreateCFProperty(s, names[i], NULL, 0);
+            int32_t r = -1;
+            bool ok = x && CFGetTypeID(x) == CFNumberGetTypeID() && CFNumberGetValue(x, kCFNumberSInt32Type, &r) && r >= 0;
+            if (x) CFRelease(x);
+            if (!ok) break;
+            rpm[n++] = r;
+        }
+    }
+    if (d) CFRelease(d);
+    IOObjectRelease(s);
+    return n;
+}
+
+bool hw_board_temps(double t[6]) {
+    CFStringRef names[6] = { CFSTR("TempBattery"), CFSTR("TempMemory"), CFSTR("TempCharger"), CFSTR("TempUSBC"), CFSTR("TempKeyboard"), CFSTR("TempAirOut") };
+    for (int i = 0; i < 6; i++) t[i] = __builtin_nan("");
+    io_service_t s = IOServiceGetMatchingService(0, IOServiceMatching("SogliaBatteria"));
+    if (!s) return false;
+    const void *k = CFSTR("ReadTemps"), *v = kCFBooleanTrue;
+    CFDictionaryRef d = CFDictionaryCreate(NULL, &k, &v, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    bool ok = d && IORegistryEntrySetCFProperties(s, d) == KERN_SUCCESS;
+    for (int i = 0; ok && i < 6; i++) {
+        CFTypeRef x = IORegistryEntryCreateCFProperty(s, names[i], NULL, 0);
+        int32_t n;
+        if (x && CFGetTypeID(x) == CFNumberGetTypeID() && CFNumberGetValue(x, kCFNumberSInt32Type, &n)) t[i] = n;
+        if (x) CFRelease(x);
+    }
+    if (d) CFRelease(d);
+    IOObjectRelease(s);
+    return ok;
+}
+
 // ---- SMART NVMe ----
 #pragma pack(push, 1)
 typedef struct {
