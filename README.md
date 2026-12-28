@@ -32,7 +32,7 @@ Folder and file names are in Italian; this table says what each one is.
 
 | Folder | Contents |
 |---|---|
-| `EFI/` | The complete EFI in use (OpenCore, kexts, SSDTs, drivers, themes). Copy it as-is to the EFI partition |
+| `EFI/` | The complete, stable EFI (OpenCore, kexts, SSDTs, drivers, themes). Copy it as-is to the EFI partition |
 | `TurboHWP/` | Source of a kext made for the CPU's turbo/HWP (build with `build.sh`; needs [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), not included) |
 | `MicrofonoDMIC/` | Internal microphone: TGLDmic kext + audio plug-in adapted to the MateBook (`modifiche_matebook.diff`), `installa.sh` (install) / `rimuovi.sh` (remove) scripts, original sources in `src/` |
 | `Impronta/` | Moved to its own repository. Fingerprint reader in the power button (Goodix GXFP5130) for `sudo` and the lock screen: kext, SSDT, daemon, PAM module, unlock agent and the Impronta app. See [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
@@ -44,6 +44,7 @@ Folder and file names are in Italian; this table says what each one is.
 | Real battery percentage | Separate project: [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale) (kext that stops macOS stretching the battery percentage). The EFI here includes it |
 | `SMCBatteryManager-fix/` | Why macOS could show 1% battery for a few seconds, and the one-byte patch used in the EFI here |
 | `SSDT-sorgenti/` | `.dsl` sources of every SSDT in use, to open with MaciASL |
+| `WhateverXe-D16/` | **Experimental.** Own WhateverXe 0.8.7 build with HDMI picture and sound: kext, patch, what was tested and known limits. Not used by `EFI/` |
 | `Note/` | A feature request prepared for WhateverXe (brightness transitions). Superseded by the SmoothBacklight plugin, kept for reference |
 
 **Sensori and Trasferimento file Android** build with the Xcode Command Line Tools alone. With the full Xcode they also get
@@ -157,9 +158,14 @@ working in dual boot. Details, scripts and credits: [GXFP5130-macOS](https://git
 
 - Light sensor: effectively missing (see the ACPI section), so no auto-brightness.
 - The trackpad can't wake the laptop from deep sleep: use the space bar or open the lid.
-- WhateverXe: only **0.8.6** is stable. 0.8.7 leaves the screen black after the display turns off, 0.9.0 freezes.
-- AirDrop: off on 26.7.5, because ForbiddenItlwm 0.7.0 does not recognise this build. 0.8.0-alpha.1 turned it on when forced, but
-  Wi-Fi dropped from about 21 to 6 Mbit/s, so it was not kept (no real file transfer was tried).
+- WhateverXe: of the official builds only **0.8.6** is stable here. 0.8.7 leaves the screen black after the display turns off, 0.9.0 freezes.
+  An experimental 0.8.7 build made for this laptop, with HDMI picture and sound, is in [`WhateverXe-D16/`](WhateverXe-D16/README.md). It has been in use since 28 December.
+- AirPlay mirroring: with that experimental build the picture stayed frozen on one Samsung TV; cause not known.
+- AirDrop: off with the kexts in this EFI, because ForbiddenItlwm 0.7.0 does not recognise 26.7.5. With
+  [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.8.0-alpha.2 and BTLEAdvFixup 0.9.15 (not included here) it works in both directions
+  on this laptop, in use since 25 December. The cost: Wi-Fi replies are slower (router ping about 16-19 ms, against 9-12 ms with AirDrop's interface down).
+- Trackpad: rarely it freezes during use. Fixes are proposed to VoodooI2CHID (pull requests
+  [96](https://github.com/VoodooI2C/VoodooI2CHID/pull/96) and [97](https://github.com/VoodooI2C/VoodooI2CHID/pull/97)); they are not in this EFI.
 - Never load `IntelBTPatcher` together with `BTLEAdvFixup`: they hook the same functions and Lilu panics at boot.
 - macOS updates: the incremental package fails here (`bluetoothd does not verify`); the full package offered next installs.
 - Login screen showing the default wallpaper: `/var/db/Wallpapers` was not readable by the login window. Fix:

@@ -30,7 +30,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 
 | Cartella | Cosa contiene |
 |---|---|
-| `EFI/` | EFI completa in uso (OpenCore, kext, SSDT, driver, temi). Va copiata così com'è nella partizione EFI |
+| `EFI/` | EFI completa e stabile (OpenCore, kext, SSDT, driver, temi). Va copiata così com'è nella partizione EFI |
 | `TurboHWP/` | Sorgenti del kext fatto apposta per il turbo/HWP della CPU (compila con `build.sh`, serve [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), non incluso) |
 | `MicrofonoDMIC/` | Microfono interno: kext + plug-in audio TGLDmic adattati al MateBook (`modifiche_matebook.diff`), script `installa.sh` / `rimuovi.sh`, sorgenti originali in `src/` |
 | `Impronta/` | Spostato in un repository suo. Lettore d'impronte nel tasto di accensione (Goodix GXFP5130) per `sudo` e la schermata di blocco: kext, SSDT, servizio, modulo PAM, agente di sblocco e app Impronta. Vedi [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
@@ -42,6 +42,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | Percentuale reale | Progetto separato: [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale) (kext che impedisce a macOS di "allungare" la percentuale della batteria). La EFI qui lo contiene |
 | `SMCBatteryManager-fix/` | Perché macOS poteva mostrare la batteria all'1% per qualche secondo, e la modifica di un byte usata nella EFI qui (in inglese) |
 | `SSDT-sorgenti/` | Sorgenti `.dsl` di tutti gli SSDT in uso, da aprire con MaciASL |
+| `WhateverXe-D16/` | **Sperimentale.** Versione propria di WhateverXe 0.8.7 con immagine e audio HDMI: kext, patch, prove fatte e limiti noti. Non è usata da `EFI/` |
 | `Note/` | Richiesta preparata per WhateverXe (transizioni luminosità). Superata dal plugin SmoothBacklight, la tengo come riferimento |
 
 **Sensori e Trasferimento file Android** si compilano con i soli Xcode Command Line Tools. Con Xcode completo hanno anche
@@ -155,9 +156,14 @@ Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [GXFP5
 
 - Sensore di luce: assente nei fatti (vedi sezione ACPI), niente luminosità automatica.
 - Il trackpad non risveglia dallo sleep profondo: usa la barra spaziatrice o apri il coperchio.
-- WhateverXe: stabile solo la **0.8.6**. La 0.8.7 lascia lo schermo nero dopo lo spegnimento del display, la 0.9.0 si blocca.
-- AirDrop: spento su 26.7.5, perché ForbiddenItlwm 0.7.0 non riconosce questa versione. La 0.8.0-alpha.1 lo accendeva forzandola, ma il
-  Wi-Fi scendeva da circa 21 a 6 Mbit/s, quindi non è stata tenuta (nessun trasferimento vero provato).
+- WhateverXe: tra le versioni ufficiali qui è stabile solo la **0.8.6**. La 0.8.7 lascia lo schermo nero dopo lo spegnimento del display, la 0.9.0 si blocca.
+  Una 0.8.7 sperimentale fatta per questo portatile, con immagine e audio HDMI, è in [`WhateverXe-D16/`](WhateverXe-D16/README.md). È in uso dal 28 dicembre.
+- AirPlay: con quella versione sperimentale l'immagine è rimasta ferma su una TV Samsung; causa non nota.
+- AirDrop: spento con i kext di questa EFI, perché ForbiddenItlwm 0.7.0 non riconosce la 26.7.5. Con
+  [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.8.0-alpha.2 e BTLEAdvFixup 0.9.15 (non inclusi qui) funziona nei due sensi su
+  questo portatile, in uso dal 25 dicembre. Il prezzo: il Wi-Fi risponde più lentamente (ping al router circa 16-19 ms, contro 9-12 ms con l'interfaccia di AirDrop spenta).
+- Trackpad: di rado si blocca durante l'uso. Le correzioni sono proposte a VoodooI2CHID (pull request
+  [96](https://github.com/VoodooI2C/VoodooI2CHID/pull/96) e [97](https://github.com/VoodooI2C/VoodooI2CHID/pull/97)); non sono in questa EFI.
 - Mai caricare `IntelBTPatcher` insieme a `BTLEAdvFixup`: agganciano le stesse funzioni e Lilu va in panic all'avvio.
 - Aggiornamenti di macOS: qui il pacchetto incrementale fallisce (`bluetoothd does not verify`); quello completo proposto dopo si installa.
 - Schermata di accesso con lo sfondo di default: la finestra di accesso non poteva leggere `/var/db/Wallpapers`. Rimedio:
