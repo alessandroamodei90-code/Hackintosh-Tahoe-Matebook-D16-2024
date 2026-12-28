@@ -4,7 +4,7 @@ The Lilu plugin for smooth brightness changes now lives in its own repository, w
 
 **https://github.com/alessandroamodei90-code/SmoothBacklight**
 
-The EFI in this repository already includes `SmoothBacklight.kext` 1.4.0.
+The EFI in this repository already includes `SmoothBacklight.kext` 1.6.0.
 
 ---
 

@@ -39,6 +39,7 @@ Folder and file names are in Italian; this table says what each one is.
 | `Sensori/` | Menu bar app showing CPU, GPU, temperatures, power draw (watts) and battery. An optional tile on the desktop (off by default, turn it on in the settings) shows the CPU and SSD temperatures live, with a 10-minute chart; it is drawn by the app, it is not a macOS widget. The list of the busiest programs is read only while the menu bar panel is open; so are the speed of the two fans and six internal temperatures, which need SogliaBatteria.kext 1.1. Version 1.8 also shows the real GPU frequency, if WhateverXe reports it: all the time with the optional patch in `WhateverXe-D16/`, otherwise only while the panel is open and for a limited number of readings per boot. After a graphics hang it shows a warning in the menu bar until the next reboot, because the GPU can stay slow. `build.sh` builds it and installs it in /Applications. Shortcuts actions: read a sensor, summary, show the window (see below) |
 | `Trasferimento-file-Android/` | "Trasferimento file Android" (Android file transfer) app, MTP over USB. `build.sh` builds it and installs it in /Applications. Shortcuts actions: phone status, copy files to the phone, copy recent photos to the Mac (see below) |
 | `DriverWindows/` | How to get the Wi-Fi and trackpad drivers for installing Windows 11 (`LEGGIMI.txt`, Italian and English). The driver files themselves are not included |
+| `BarraLuminosita/` | Lilu plugin that stops the macOS brightness bar from bouncing after a key press (source, test, licence). The compiled kext is in `EFI/` |
 | `plugin-SmoothBacklight/` | Moved to its own repository: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (Lilu plugin for smooth brightness changes, with tests and the light sensor reader) |
 | Battery charge limit | Separate project: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext and menu bar app to set the charge limit from macOS). The EFI here includes kext 1.0.0, which sets the limit only; fans, temperatures, performance mode and Fn lock need 1.1, to be built from its source. The app is built from that repository |
 | Real battery percentage | Separate project: [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale) (kext that stops macOS stretching the battery percentage). The EFI here includes it |
@@ -88,26 +89,30 @@ SIP: `csr-active-config = 030A0000`. SecureBootModel: Disabled.
 
 **USB** – Map made with USBToolBox, now `USBMap.kext` + `XHCI-unsupported.kext`. UTBDefault is no longer needed.
 
-**Brightness** – SSDT-PNLF (`_UID 19`), SSDT-BRT-DOS, BrightnessKeys.kext and the **SmoothBacklight.kext** plugin.
-- *Keys (SSDT-BRT-DOS).* The BIOS sends Fn+F1/F2 to the graphics device (`Notify(DD1F)`) only if bit 2 of `DSEN` is set
-  and `DIDX` is `0x0400`. On Windows they are set by `GFX0._DOS` and the graphics driver; on macOS they stay at zero.
-  SSDT-BRT-DOS sets them at boot, on macOS only, so BrightnessKeys gets the keys through the BIOS's own path.
-  It replaced SSDT-BRT-EC and the `_Q0A/_Q0B → XQ0A/XQ0B` renames.
-- *Smooth transitions (SmoothBacklight 1.4.0).* A Lilu plugin made for this laptop: it smooths the brightness changes
-  macOS makes, which would otherwise jump in steps. It only patches the TGL framebuffer's `bklt` call,
-  after checking the bytes are the expected ones. The minimum is about 1% light, so the screen never goes fully dark.
-  Source, tests and the compiled kext: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight).
-  Disable it with the `-smbloff` boot arg. It's experimental: tested only with the WhateverXe 0.8.6 in this repo.
-- The macOS brightness bar bounces a little at minimum and maximum: macOS draws it and the cause is unknown.
+**Brightness** – SSDT-PNLF (`_UID 19`), SSDT-BRT-EC, **BarraLuminosita.kext** and **SmoothBacklight.kext**. Changed on 28 December.
+- *Keys (SSDT-BRT-EC).* The EC queries of Fn+F1/F2 (`_Q0A/_Q0B`) go straight to VoodooPS2 as key presses, on macOS only. It needs
+  the `_Q0A/_Q0B → XQ0A/XQ0B` renames. It replaces SSDT-BRT-DOS and BrightnessKeys.kext: with those two the brightness bar also
+  bounced while dragging the slider. They were removed together, so which one did it, and how, is not known.
+- *Bar that bounces after a key press (BarraLuminosita 1.0.0).* macOS itself splits each press into 10 small steps and sends 10
+  notifications; here they arrived shuffled, and the bar stopped on the last one received (wrong in 142 of 149 recorded presses).
+  The kext changes one byte of CoreBrightness in memory, so there is one notification per press. Cause and fix were found by
+  [hatsn71](https://github.com/hatsn71/hackintosh-radeon-610m). Source and details: [`BarraLuminosita/`](BarraLuminosita/README.md).
+  Disable it with `-barraoff`.
+- *Smooth transitions (SmoothBacklight 1.6.0).* With one notification per press the light would jump; this Lilu plugin makes it glide.
+  It only patches the TGL framebuffer's `bklt` call, after checking the bytes are the expected ones. Since 1.6.0 the levels are
+  exactly those of macOS, so **with the bar at zero the screen is black**: press the brightness-up key to light it again.
+  Source and tests: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight). Disable it with `-smbloff`.
+- In use on the author's laptop with the experimental WhateverXe 0.8.7 of `WhateverXe-D16/`. The exact set in `EFI/`
+  (these files with WhateverXe 0.8.6) has not been booted. Sleep and wake with the final versions are still to be checked.
 
 **ACPI: compared with the original BIOS** – Every SSDT and patch was compared with the BIOS's original tables
-(DSDT and SSDT 1–18), to keep only what is really needed. ACPI patches went from 6 to **just one** (`_OSI → XOSI`); the three battery renames for SSDT-BATT were added later.
+(DSDT and SSDT 1–18), to keep only what is really needed. ACPI patches went from 6 to **just one** (`_OSI → XOSI`); the three battery renames for SSDT-BATT and the two for the brightness keys were added later.
 
 | Removed | Why |
 |---|---|
 | SSDT-GPI0 + `_STA` rename | The BIOS already enables the GPIO (`GPHD = 0`, name `INTC1055`); VoodooGPIO works without it |
 | `PNLF → XNLF` rename | In the DSDT, `PNLF` is a variable belonging to something else, not the display |
-| SSDT-BRT-EC + `_Q0A/_Q0B` renames | Replaced by SSDT-BRT-DOS |
+| SSDT-BRT-DOS + BrightnessKeys.kext | Replaced by SSDT-BRT-EC and its two renames: the brightness bar bounced while dragging |
 | SSDT-PEPFWD | Not needed: `PEPD` is already visible to macOS |
 | SSDT-ALSD + `_STA` rename | The light sensor always returns 60138 lux (a BIOS filler value), so auto-brightness can't work |
 | SSDT-TPXX-I2C0 | Old trackpad variant, already disabled |
@@ -149,11 +154,11 @@ working in dual boot. Details, scripts and credits: [GXFP5130-macOS](https://git
 - Dual boot: **Windows shows up in the OpenCore menu** and boots normally.
 - Fingerprint: `sudo` and the lock screen with the finger on macOS, Windows Hello on Windows, same sensor key.
 - Sleep: deep S0i3.0, about 0.4%/h, tested for a whole night on battery (details above).
-- Brightness: keys and slider with smooth transitions (SmoothBacklight). Simplified ACPI: 15 SSDTs (13 + SSDT-GXFP for the fingerprint reader + SSDT-BATT for the battery) and four ACPI patches (`_OSI → XOSI` and the three battery renames).
+- Brightness: keys and slider with smooth transitions, and the bar no longer bounces. Simplified ACPI: 15 SSDTs (13 + SSDT-GXFP for the fingerprint reader + SSDT-BATT for the battery) and six ACPI patches (`_OSI → XOSI`, three battery renames, two brightness key renames).
 - Battery charge limit: set from macOS (70%, 80%, 100% or custom), kept across a restart. Still set after lid sleep.
 - Lilu, VirtualSMC, SMCProcessor and SMCBatteryManager are now RELEASE builds (they were DEBUG), same versions.
 - Battery: read through SSDT-BATT with ECEnabler off; checked after boot and after lid sleep with the charger unplugged (one day of testing). Windows not checked with this change.
-- Configuration updated on 22 December 2026.
+- Configuration updated on 28 December 2026 (brightness only; the rest is from 22 December).
 
 ## Known issues
 
@@ -215,7 +220,8 @@ All their software keeps its own license; check each project before reusing it.
 | [WhateverXe](https://github.com/b00t0x/WhateverXe) 0.8.6 | b00t0x and contributors | Intel Xe / Alder Lake graphics |
 | [WhateverXe-Graphics](https://github.com/b00t0x/WhateverXe-Graphics) 0.4.6 | b00t0x | System-side graphics package |
 | [WhateverGreen](https://github.com/acidanthera/WhateverGreen) | Acidanthera | The backlight smoother that inspired SmoothBacklight |
-| [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) | Acidanthera | Brightness keys |
+| [hackintosh-radeon-610m](https://github.com/hatsn71/hackintosh-radeon-610m) (GPL-2.0) | hatsn71 | Cause and one-byte fix of the bouncing brightness bar, used in BarraLuminosita |
+| [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) | Acidanthera | Brightness keys until 28 December 2026, no longer included |
 
 ### CPU and power
 
@@ -264,12 +270,12 @@ All their software keeps its own license; check each project before reusing it.
 | [SSDTTime](https://github.com/corpnewt/SSDTTime) | CorpNewt | SSDT-XOSI (OEM ID `CORP`) |
 | [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS), [ProperTree](https://github.com/corpnewt/ProperTree) | CorpNewt | SMBIOS data, editing config.plist |
 | [MaciASL](https://github.com/acidanthera/MaciASL), [ACPICA iasl](https://github.com/acpica/acpica) | Acidanthera; Intel and the ACPICA project | Reading and compiling ACPI tables |
-| [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK) | Acidanthera | Building TurboHWP and SmoothBacklight |
+| [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK) | Acidanthera | Building TurboHWP, SmoothBacklight and BarraLuminosita |
 | [Ventoy](https://github.com/ventoy/Ventoy) | longpanda | USB stick for installing Windows |
 
 ### Made for this project
 
-SmoothBacklight, SSDT-BRT-DOS, SSDT-BATT, PercentualeReale, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, the Sensori app, the Trasferimento file Android app and the Impronta fingerprint stack were written
+SmoothBacklight, BarraLuminosita, SSDT-BRT-EC, SSDT-BATT, PercentualeReale, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, the Sensori app, the Trasferimento file Android app and the Impronta fingerprint stack were written
 or adapted for this laptop. Much of that code, and the comparison of the SSDTs with the original BIOS tables,
 was done with the help of Claude (Anthropic).
 

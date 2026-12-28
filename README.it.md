@@ -37,6 +37,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | `Sensori/` | App nella barra dei menu che mostra CPU, GPU, temperature, consumi (watt) e batteria. Un riquadro facoltativo sulla scrivania (spento di base, si attiva dalle impostazioni) mostra in tempo reale le temperature di CPU e SSD, con un grafico di 10 minuti; lo disegna l'app, non è un widget di macOS. L'elenco dei programmi più attivi viene letto solo mentre il pannello della barra dei menu è aperto; lo stesso vale per la velocità delle due ventole e per sei temperature interne, che richiedono SogliaBatteria.kext 1.1. La versione 1.8 mostra anche la frequenza reale della GPU, se WhateverXe la comunica: sempre con la patch facoltativa in `WhateverXe-D16/`, altrimenti solo a pannello aperto e per un numero limitato di letture per avvio. Dopo un blocco della grafica mostra un avviso nella barra dei menu fino al riavvio, perché la GPU può restare lenta. `build.sh` la compila e la installa in Applicazioni. Azioni per Comandi Rapidi: leggi un sensore, riepilogo, mostra la finestra (vedi sotto) |
 | `Trasferimento-file-Android/` | App "Trasferimento file Android" (MTP via USB). `build.sh` la compila e la installa in Applicazioni. Azioni per Comandi Rapidi: stato del telefono, copia file sul telefono, copia le foto recenti sul Mac (vedi sotto) |
 | `DriverWindows/` | Come procurarsi i driver Wi-Fi e trackpad per installare Windows 11 (`LEGGIMI.txt`, in italiano e inglese). I file dei driver non sono inclusi |
+| `BarraLuminosita/` | Plugin Lilu che impedisce alla barra della luminosità di macOS di rimbalzare dopo un tasto (sorgenti, prova, licenza). Il kext compilato è in `EFI/` |
 | `plugin-SmoothBacklight/` | Spostato in un repository suo: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight) (plugin Lilu per la luminosità graduale, con test e lettore del sensore di luce) |
 | Limite di ricarica | Progetto separato: [SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria) (kext e app nella barra dei menu per impostare il limite di ricarica da macOS). La EFI qui contiene il kext 1.0.0, che imposta solo il limite; ventole, temperature, modalità prestazioni e blocco Fn richiedono la 1.1, da compilare dai sorgenti. L'app si compila da quel repository |
 | Percentuale reale | Progetto separato: [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale) (kext che impedisce a macOS di "allungare" la percentuale della batteria). La EFI qui lo contiene |
@@ -86,26 +87,30 @@ boot-arg `alcid=170` rimasto nella configurazione non ha effetto.
 
 **USB** – Mappa fatta con USBToolBox, ora `USBMap.kext` + `XHCI-unsupported.kext`. UTBDefault non serve più.
 
-**Luminosità** – SSDT-PNLF (`_UID 19`), SSDT-BRT-DOS, BrightnessKeys.kext e il plugin **SmoothBacklight.kext**.
-- *Tasti (SSDT-BRT-DOS).* Il BIOS invia Fn+F1/F2 alla scheda grafica (`Notify(DD1F)`) solo se il bit 2 di `DSEN` è attivo
-  e se `DIDX` vale `0x0400`. In Windows li impostano `GFX0._DOS` e il driver grafico, in macOS restano a zero.
-  SSDT-BRT-DOS li imposta all'avvio, solo su macOS, così BrightnessKeys riceve i tasti dalla strada originale del BIOS.
-  Ha sostituito SSDT-BRT-EC e i rename `_Q0A/_Q0B → XQ0A/XQ0B`.
-- *Passaggi graduali (SmoothBacklight 1.4.0).* È un plugin Lilu fatto per questo portatile: rende graduali i cambi di
-  luminosità decisi da macOS, che altrimenti avvengono a scatti. Modifica solo la chiamata `bklt` del framebuffer TGL,
-  dopo aver controllato che i byte siano quelli attesi. Il minimo corrisponde a circa l'1% di luce, quindi lo schermo non si spegne mai del tutto.
-  Sorgenti, test e kext compilato: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight).
-  Si disattiva con il boot-arg `-smbloff`. È sperimentale: provato solo con la WhateverXe 0.8.6 di questo repo.
-- La barra della luminosità di macOS rimbalza un po' al minimo e al massimo: la disegna macOS e la causa non è nota.
+**Luminosità** – SSDT-PNLF (`_UID 19`), SSDT-BRT-EC, **BarraLuminosita.kext** e **SmoothBacklight.kext**. Cambiata il 28 dicembre.
+- *Tasti (SSDT-BRT-EC).* Le richieste EC di Fn+F1/F2 (`_Q0A/_Q0B`) vanno direttamente a VoodooPS2 come pressioni di tasti, solo su macOS.
+  Servono i rename `_Q0A/_Q0B → XQ0A/XQ0B`. Sostituisce SSDT-BRT-DOS e BrightnessKeys.kext: con quei due la barra della luminosità
+  rimbalzava anche trascinando il cursore. Sono stati tolti insieme, quindi non si sa quale dei due fosse, né come.
+- *Barra che rimbalza dopo un tasto (BarraLuminosita 1.0.0).* È macOS a dividere ogni pressione in 10 passetti e a mandare 10
+  avvisi; qui arrivavano mescolati e la barra si fermava sull'ultimo ricevuto (sbagliato in 142 pressioni registrate su 149).
+  Il kext cambia un byte di CoreBrightness in memoria, così l'avviso è uno solo per pressione. Causa e correzione sono state trovate da
+  [hatsn71](https://github.com/hatsn71/hackintosh-radeon-610m). Sorgenti e dettagli: [`BarraLuminosita/`](BarraLuminosita/README.it.md).
+  Si disattiva con `-barraoff`.
+- *Passaggi graduali (SmoothBacklight 1.6.0).* Con un solo avviso per pressione la luce cambierebbe di colpo; questo plugin Lilu la fa scorrere.
+  Modifica solo la chiamata `bklt` del framebuffer TGL, dopo aver controllato che i byte siano quelli attesi. Dalla 1.6.0 i livelli sono
+  esattamente quelli di macOS, quindi **con la barra a zero lo schermo è nero**: per riaccenderlo premi il tasto che alza la luminosità.
+  Sorgenti e test: [SmoothBacklight](https://github.com/alessandroamodei90-code/SmoothBacklight). Si disattiva con `-smbloff`.
+- In uso sul portatile dell'autore con la WhateverXe 0.8.7 sperimentale di `WhateverXe-D16/`. La combinazione esatta in `EFI/`
+  (questi file con WhateverXe 0.8.6) non è stata avviata. Stop e risveglio con le versioni finali sono ancora da controllare.
 
 **ACPI: confronto con il BIOS originale** – Ogni SSDT e ogni patch sono stati confrontati con le tabelle originali del BIOS
-(DSDT e SSDT 1–18), per tenere solo quello che serve davvero. Si è passati da 6 patch ACPI a **una sola** (`_OSI → XOSI`); i tre rename della batteria per SSDT-BATT sono stati aggiunti dopo.
+(DSDT e SSDT 1–18), per tenere solo quello che serve davvero. Si è passati da 6 patch ACPI a **una sola** (`_OSI → XOSI`); i tre rename della batteria per SSDT-BATT e i due dei tasti luminosità sono stati aggiunti dopo.
 
 | Tolto | Perché |
 |---|---|
 | SSDT-GPI0 + rename `_STA` | Il BIOS accende già il GPIO (`GPHD = 0`, nome `INTC1055`); VoodooGPIO funziona senza |
 | Rename `PNLF → XNLF` | Nel DSDT `PNLF` è una variabile di un'altra parte, non lo schermo |
-| SSDT-BRT-EC + rename `_Q0A/_Q0B` | Sostituiti da SSDT-BRT-DOS |
+| SSDT-BRT-DOS + BrightnessKeys.kext | Sostituiti da SSDT-BRT-EC e dai suoi due rename: la barra della luminosità rimbalzava trascinando |
 | SSDT-PEPFWD | Inutile: `PEPD` è già visibile a macOS |
 | SSDT-ALSD + rename `_STA` | Il sensore di luce restituisce sempre 60138 lux (valore di riempimento del BIOS): la luminosità automatica non può funzionare |
 | SSDT-TPXX-I2C0 | Vecchia variante del trackpad, era già spenta |
@@ -147,11 +152,11 @@ Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [GXFP5
 - Dual boot: **Windows compare nel menu di OpenCore** e si avvia normalmente.
 - Impronta: `sudo` e schermata di blocco con il dito su macOS, Windows Hello su Windows, stessa chiave del sensore.
 - Sleep: S0i3.0 profondo, consumo circa 0,4%/h, provato per una notte intera a batteria (dettagli sopra).
-- Luminosità: tasti e cursore con passaggi graduali (SmoothBacklight). ACPI semplificata: 15 SSDT (13 + SSDT-GXFP per il lettore d'impronte + SSDT-BATT per la batteria) e quattro patch ACPI (`_OSI → XOSI` e i tre rename della batteria).
+- Luminosità: tasti e cursore con passaggi graduali, e la barra non rimbalza più. ACPI semplificata: 15 SSDT (13 + SSDT-GXFP per il lettore d'impronte + SSDT-BATT per la batteria) e sei patch ACPI (`_OSI → XOSI`, i tre rename della batteria e i due dei tasti luminosità).
 - Limite di ricarica: si imposta da macOS (70%, 80%, 100% o personalizzato) e resta dopo un riavvio. Resta anche dopo lo stop col coperchio.
 - Lilu, VirtualSMC, SMCProcessor e SMCBatteryManager ora sono versioni RELEASE (erano DEBUG), stesse versioni.
 - Batteria: letta tramite SSDT-BATT con ECEnabler spento; controllata dopo l'avvio e dopo lo stop col coperchio con alimentatore staccato (un giorno di prove). Windows non controllato con questa modifica.
-- Configurazione aggiornata il 22 dicembre 2026.
+- Configurazione aggiornata il 28 dicembre 2026 (solo la luminosità; il resto è del 22 dicembre).
 
 ## Problemi aperti
 
@@ -213,7 +218,8 @@ Ogni software mantiene la propria licenza: controlla quella di ciascun progetto 
 | [WhateverXe](https://github.com/b00t0x/WhateverXe) 0.8.6 | b00t0x e collaboratori | Grafica Intel Xe / Alder Lake |
 | [WhateverXe-Graphics](https://github.com/b00t0x/WhateverXe-Graphics) 0.4.6 | b00t0x | Pacchetto grafico di sistema |
 | [WhateverGreen](https://github.com/acidanthera/WhateverGreen) | Acidanthera | Il suo backlight smoother ha ispirato SmoothBacklight |
-| [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) | Acidanthera | Tasti luminosità |
+| [hackintosh-radeon-610m](https://github.com/hatsn71/hackintosh-radeon-610m) (GPL-2.0) | hatsn71 | Causa e correzione di un byte della barra che rimbalza, usate in BarraLuminosita |
+| [BrightnessKeys](https://github.com/acidanthera/BrightnessKeys) | Acidanthera | Tasti luminosità fino al 28 dicembre 2026, non più incluso |
 
 ### CPU e risparmio energetico
 
@@ -262,12 +268,12 @@ Ogni software mantiene la propria licenza: controlla quella di ciascun progetto 
 | [SSDTTime](https://github.com/corpnewt/SSDTTime) | CorpNewt | SSDT-XOSI (OEM ID `CORP`) |
 | [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS), [ProperTree](https://github.com/corpnewt/ProperTree) | CorpNewt | Dati SMBIOS, modifica di config.plist |
 | [MaciASL](https://github.com/acidanthera/MaciASL), [ACPICA iasl](https://github.com/acpica/acpica) | Acidanthera; Intel e il progetto ACPICA | Lettura e compilazione delle tabelle ACPI |
-| [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK) | Acidanthera | Compilazione di TurboHWP e SmoothBacklight |
+| [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK) | Acidanthera | Compilazione di TurboHWP, SmoothBacklight e BarraLuminosita |
 | [Ventoy](https://github.com/ventoy/Ventoy) | longpanda | Chiavetta per installare Windows |
 
 ### Fatto per questo progetto
 
-SmoothBacklight, SSDT-BRT-DOS, SSDT-BATT, PercentualeReale, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, le app Sensori e Trasferimento file Android e il lettore d'impronte Impronta sono stati scritti
+SmoothBacklight, BarraLuminosita, SSDT-BRT-EC, SSDT-BATT, PercentualeReale, SSDT-TPXX-I2C0-GPIO, TurboHWP, SogliaBatteria, USBMap.kext, le app Sensori e Trasferimento file Android e il lettore d'impronte Impronta sono stati scritti
 o adattati per questo portatile. Gran parte di quel codice, e il confronto degli SSDT con le tabelle originali del BIOS,
 è stata fatta con l'aiuto di Claude (Anthropic).
 
