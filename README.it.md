@@ -144,7 +144,8 @@ cambiato. Dettagli ed effetto collaterale: [SMCBatteryManager-fix](SMCBatteryMan
 GXFP5130.kext gestisce quella casella e SSDT-GXFP espone i tre GPIO del sensore (interrupt, write-done, read-done); sopra gira
 [gxfpmoc](https://github.com/Void755/gxfpmoc) di Void755, portato su macOS. Sblocca `sudo` (PAM) e la schermata di
 blocco, e l'app Impronta aggiunge o toglie le dita. **macOS e Windows usano la stessa chiave del sensore**, così Windows
-Hello continua a funzionare nel doppio avvio. Dettagli, script e crediti: [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS).
+Hello continua a funzionare nel doppio avvio. Richieste di amministratore, schermata di accesso e risveglio col tocco sono aggiunte
+facoltative; per il risveglio serve il kext 0.2.0, mentre la EFI qui ha ancora lo 0.1.1. Dettagli, script e crediti: [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS).
 
 ## Stato attuale
 

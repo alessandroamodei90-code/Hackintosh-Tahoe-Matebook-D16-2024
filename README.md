@@ -146,7 +146,8 @@ and side effect: [SMCBatteryManager-fix](SMCBatteryManager-fix/README.md).
 drives that mailbox, and SSDT-GXFP exposes the sensor's three GPIOs (interrupt, write-done, read-done); on top of them runs
 [gxfpmoc](https://github.com/Void755/gxfpmoc) by Void755, ported to macOS. It unlocks `sudo` (PAM) and the lock screen,
 and the Impronta app adds or removes fingers. **macOS and Windows share the same sensor key**, so Windows Hello keeps
-working in dual boot. Details, scripts and credits: [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS).
+working in dual boot. Administrator dialogs, the login screen and waking with a touch are optional extras; touch wake needs kext
+0.2.0, while the EFI here still has 0.1.1. Details, scripts and credits: [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS).
 
 ## Current status
 
