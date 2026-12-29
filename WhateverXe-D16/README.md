@@ -26,6 +26,12 @@ The patch also contains an optional GPU preemption change (upstream #239) that i
 - HDMI sound came back after one 87-second sleep with the TV connected; the internal speakers also worked.
 - With `-wex-noccs`, text recognition on a 40-page PDF in Preview finished without errors. Without it, the same test froze the
   screen and restarted the GPU.
+- `-wex-plane-pitch` (29 December, with a newer build than the kext published here): a test surface whose two planes have
+  different row lengths is read with 0% wrong points, against 93% without the fix. With the login window set to "Name and
+  password", the fix also acted on a surface that matches the default 4:4:4 wallpaper; with the user list it did not act.
+  No before/after comparison was made at the login window, so the green band of upstream #374 is **not** confirmed as fixed there.
+- To check it: `ioreg -lw0 | grep WEXPlanePitch`. `WEXPlanePitchReady = Yes` means the fix is installed; `WEXPlanePitchFirst`
+  appears only after it has corrected something.
 
 ## Known limits
 
@@ -77,6 +83,13 @@ facoltativa (#239), spenta e mai provata qui.
 - Audio HDMI tornato dopo una sospensione di 87 secondi con la TV collegata; funzionano anche le casse interne.
 - Con `-wex-noccs` il riconoscimento del testo su un PDF di 40 pagine in Anteprima finisce senza errori. Senza, la stessa prova ha
   bloccato lo schermo e riavviato la GPU.
+- `-wex-plane-pitch` (29 dicembre, con una versione più recente del kext pubblicato qui): una superficie di prova con righe di
+  lunghezza diversa nei due piani viene letta con lo 0% di punti errati, contro il 93% senza correzione. Con la finestra di login
+  su "Nome e password" la correzione è intervenuta anche su una superficie compatibile con lo sfondo 4:4:4 predefinito; con
+  l'elenco utenti no. Al login non è stato fatto il confronto prima/dopo, quindi la banda verde della #374 **non** è confermata
+  come risolta.
+- Per controllare: `ioreg -lw0 | grep WEXPlanePitch`. `WEXPlanePitchReady = Yes` indica che la correzione è installata;
+  `WEXPlanePitchFirst` compare solo dopo che ha corretto qualcosa.
 
 **Limiti noti**
 - **AirPlay: immagine ferma su una TV Samsung.** Il Mac disegna 60 immagini al secondo, ma ad AirPlay ne arrivano solo 8-10 nuove.
