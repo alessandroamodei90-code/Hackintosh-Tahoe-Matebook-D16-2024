@@ -32,7 +32,8 @@ Folder and file names are in Italian; this table says what each one is.
 
 | Folder | Contents |
 |---|---|
-| `EFI/` | The complete, stable EFI (OpenCore, kexts, SSDTs, drivers, themes). Copy it as-is to the EFI partition |
+| `EFI/` | The complete, stable EFI (OpenCore, kexts, SSDTs, drivers, themes). Apple's `apfs_aligned.efi` and `HfsPlus.efi` are not included: see "Installing from scratch" before copying it to the EFI partition |
+| `LICENSES/` | Licence texts and source links for everything in `EFI/` ([table](LICENSES/README.md)) |
 | `TurboHWP/` | Source of the kext that lets the fast cores reach 4.4 GHz on the charger ([README](TurboHWP/README.md)). The source is 0.1.3; the compiled copies here (`EFI` and `TurboHWP/build`) are still 0.1.1, with the turbo always on when the charger is connected. Build it with `build.sh`; needs [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), not included |
 | `MicrofonoDMIC/` | Internal microphone: TGLDmic kext + audio plug-in adapted to the MateBook (`modifiche_matebook.diff`), `installa.sh` (install) / `rimuovi.sh` (remove) scripts, original sources in `src/` |
 | `Impronta/` | Moved to its own repository. Fingerprint reader in the power button (Goodix GXFP5130) for `sudo` and the lock screen: kext, SSDT, daemon, PAM module, unlock agent and the Impronta app. See [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
@@ -171,8 +172,8 @@ working in dual boot. Administrator dialogs, the login screen and waking with a 
 - AirDrop: off with the kexts in this EFI, because ForbiddenItlwm 0.7.0 does not recognise 26.7.5. With
   [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.8.0-alpha.2 and BTLEAdvFixup 0.9.15 (not included here) it works in both directions
   on this laptop, in use since 25 December. The cost: Wi-Fi replies are slower (router ping about 16-19 ms, against 9-12 ms with AirDrop's interface down).
-- Trackpad: rarely it freezes during use. Fixes are proposed to VoodooI2CHID (pull requests
-  [96](https://github.com/VoodooI2C/VoodooI2CHID/pull/96) and [97](https://github.com/VoodooI2C/VoodooI2CHID/pull/97)); they are not in this EFI.
+- Trackpad: rarely it freezes during use. Fixes were proposed to VoodooI2CHID (pull requests
+  [96](https://github.com/VoodooI2C/VoodooI2CHID/pull/96) and [97](https://github.com/VoodooI2C/VoodooI2CHID/pull/97), closed without being merged); they are not in this EFI.
 - Never load `IntelBTPatcher` together with `BTLEAdvFixup`: they hook the same functions and Lilu panics at boot.
 - macOS updates: the incremental package fails here (`bluetoothd does not verify`); the full package offered next installs.
 - Login screen showing the default wallpaper: `/var/db/Wallpapers` was not readable by the login window. Fix:
@@ -189,7 +190,9 @@ working in dual boot. Administrator dialogs, the login screen and waking with a 
 ## Installing from scratch
 
 1. BIOS: disable Secure Boot.
-2. Copy `EFI/` to the EFI partition (a USB stick to test first, then the internal disk).
+2. Copy `EFI/` to the EFI partition (a USB stick to test first, then the internal disk). Two Apple drivers are left out because they may not
+   be shared. APFS disks are handled by OpenCore itself (`EnableJumpstart`, on in this config). To boot a macOS installer
+   (HFS+), add `HfsPlus.efi` and enable it: see [LICENSES](LICENSES/README.md#not-included-apples-file-system-drivers). This variant has not been tested on the laptop yet.
 3. Put your own SMBIOS data back in `config.plist` (GenSMBIOS, MacBookPro16,2).
 4. After installing: the [WhateverXe-Graphics](https://github.com/b00t0x/WhateverXe-Graphics) package for graphics, Olarila's HDAUniversal.kext
    in `/Library/Extensions` for audio, and `MicrofonoDMIC/installa.sh` for the microphone.
@@ -200,14 +203,14 @@ working in dual boot. Administrator dialogs, the login screen and waking with a 
 ## Credits
 
 This project is built almost entirely on other people's work. Thanks to every developer listed here.
-All their software keeps its own license; check each project before reusing it.
+All their software keeps its own license: texts and source links are in [LICENSES](LICENSES/README.md).
 
 ### Bootloader and core
 
 | Component | Author | Used for |
 |---|---|---|
 | [OpenCore](https://github.com/acidanthera/OpenCorePkg) (OpenCore, OpenRuntime, OpenCanopy, ResetNvramEntry) | Acidanthera | Bootloader, boot menu |
-| [OcBinaryData](https://github.com/acidanthera/OcBinaryData) (HfsPlus.efi, themes) | Acidanthera | HFS+ driver, boot menu resources |
+| [OcBinaryData](https://github.com/acidanthera/OcBinaryData) (themes) | Acidanthera | Boot menu resources (its HfsPlus.efi is not included) |
 | [Lilu](https://github.com/acidanthera/Lilu) | vit9696, Acidanthera | Patching framework used by most kexts |
 | [VirtualSMC](https://github.com/acidanthera/VirtualSMC) + SMCProcessor, SMCBatteryManager | vit9696, usrsse2, Acidanthera | SMC emulation, CPU sensors, battery (SMCBatteryManager has a one-byte change, see `SMCBatteryManager-fix/`) |
 | [RestrictEvents](https://github.com/acidanthera/RestrictEvents) | vit9696, Acidanthera | System fixes |
@@ -251,7 +254,7 @@ All their software keeps its own license; check each project before reusing it.
 | [itlwm](https://github.com/OpenIntelWireless/itlwm) | zxystd and OpenIntelWireless | Intel Wi-Fi driver |
 | [IntelBluetoothFirmware](https://github.com/OpenIntelWireless/IntelBluetoothFirmware) | zxystd and OpenIntelWireless | Intel Bluetooth |
 | [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) (GPL-2.0) | retropineaple, based on AirportItlwm for Tahoe by [laobamac](https://github.com/laobamac) and on itlwm | Wi-Fi with AirDrop (AWDL) |
-| BTLEAdvFixup | [retropineaple](https://github.com/retropineaple) | Bluetooth LE advertising |
+| BTLEAdvFixup (GPL-3.0) | [retropineaple](https://github.com/retropineaple) | Bluetooth LE advertising |
 | BlueToolFixup ([BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM)) | Acidanthera | Bluetooth stack fixes |
 
 ### Audio and microphone

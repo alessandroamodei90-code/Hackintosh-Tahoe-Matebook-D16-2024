@@ -30,7 +30,8 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 
 | Cartella | Cosa contiene |
 |---|---|
-| `EFI/` | EFI completa e stabile (OpenCore, kext, SSDT, driver, temi). Va copiata così com'è nella partizione EFI |
+| `EFI/` | EFI completa e stabile (OpenCore, kext, SSDT, driver, temi). `apfs_aligned.efi` e `HfsPlus.efi` di Apple non sono inclusi: leggi "Installare da zero" prima di copiarla nella partizione EFI |
+| `LICENSES/` | Testi delle licenze e link ai sorgenti di tutto ciò che è in `EFI/` ([tabella](LICENSES/README.md), in inglese) |
 | `TurboHWP/` | Sorgenti del kext che fa arrivare i core veloci a 4,4 GHz con l'alimentatore ([README](TurboHWP/README.it.md)). I sorgenti sono della 0.1.3; le copie compilate qui (`EFI` e `TurboHWP/build`) sono ancora la 0.1.1, con il turbo sempre acceso quando l'alimentatore è collegato. Si compila con `build.sh`, serve [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), non incluso |
 | `MicrofonoDMIC/` | Microfono interno: kext + plug-in audio TGLDmic adattati al MateBook (`modifiche_matebook.diff`), script `installa.sh` / `rimuovi.sh`, sorgenti originali in `src/` |
 | `Impronta/` | Spostato in un repository suo. Lettore d'impronte nel tasto di accensione (Goodix GXFP5130) per `sudo` e la schermata di blocco: kext, SSDT, servizio, modulo PAM, agente di sblocco e app Impronta. Vedi [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
@@ -169,8 +170,8 @@ facoltative; per il risveglio serve il kext 0.2.0, mentre la EFI qui ha ancora l
 - AirDrop: spento con i kext di questa EFI, perché ForbiddenItlwm 0.7.0 non riconosce la 26.7.5. Con
   [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) 0.8.0-alpha.2 e BTLEAdvFixup 0.9.15 (non inclusi qui) funziona nei due sensi su
   questo portatile, in uso dal 25 dicembre. Il prezzo: il Wi-Fi risponde più lentamente (ping al router circa 16-19 ms, contro 9-12 ms con l'interfaccia di AirDrop spenta).
-- Trackpad: di rado si blocca durante l'uso. Le correzioni sono proposte a VoodooI2CHID (pull request
-  [96](https://github.com/VoodooI2C/VoodooI2CHID/pull/96) e [97](https://github.com/VoodooI2C/VoodooI2CHID/pull/97)); non sono in questa EFI.
+- Trackpad: di rado si blocca durante l'uso. Le correzioni sono state proposte a VoodooI2CHID (pull request
+  [96](https://github.com/VoodooI2C/VoodooI2CHID/pull/96) e [97](https://github.com/VoodooI2C/VoodooI2CHID/pull/97), chiuse senza essere accettate); non sono in questa EFI.
 - Mai caricare `IntelBTPatcher` insieme a `BTLEAdvFixup`: agganciano le stesse funzioni e Lilu va in panic all'avvio.
 - Aggiornamenti di macOS: qui il pacchetto incrementale fallisce (`bluetoothd does not verify`); quello completo proposto dopo si installa.
 - Schermata di accesso con lo sfondo di default: la finestra di accesso non poteva leggere `/var/db/Wallpapers`. Rimedio:
@@ -187,7 +188,9 @@ facoltative; per il risveglio serve il kext 0.2.0, mentre la EFI qui ha ancora l
 ## Installare da zero
 
 1. BIOS: disattiva Secure Boot.
-2. Copia `EFI/` nella partizione EFI (chiavetta per provare, poi disco interno).
+2. Copia `EFI/` nella partizione EFI (chiavetta per provare, poi disco interno). Mancano due driver di Apple, che non si possono
+   ridistribuire. Ai dischi APFS pensa OpenCore da solo (`EnableJumpstart`, attivo in questo config). Per avviare un programma di
+   installazione di macOS (HFS+) aggiungi `HfsPlus.efi` e attivalo: vedi [LICENSES](LICENSES/README.md#not-included-apples-file-system-drivers). Questa variante non è ancora stata provata sul portatile.
 3. Rimetti i tuoi dati SMBIOS nel `config.plist` (GenSMBIOS, MacBookPro16,2).
 4. Dopo l'installazione: il pacchetto [WhateverXe-Graphics](https://github.com/b00t0x/WhateverXe-Graphics) per la grafica, HDAUniversal.kext
    di Olarila in `/Library/Extensions` per l'audio e `MicrofonoDMIC/installa.sh` per il microfono.
@@ -198,14 +201,14 @@ facoltative; per il risveglio serve il kext 0.2.0, mentre la EFI qui ha ancora l
 ## Crediti
 
 Questo progetto si regge quasi tutto sul lavoro di altri. Grazie a ogni sviluppatore elencato qui.
-Ogni software mantiene la propria licenza: controlla quella di ciascun progetto prima di riutilizzarlo.
+Ogni software mantiene la propria licenza: testi e link ai sorgenti sono in [LICENSES](LICENSES/README.md).
 
 ### Bootloader e base
 
 | Componente | Autore | A cosa serve |
 |---|---|---|
 | [OpenCore](https://github.com/acidanthera/OpenCorePkg) (OpenCore, OpenRuntime, OpenCanopy, ResetNvramEntry) | Acidanthera | Bootloader, menu di avvio |
-| [OcBinaryData](https://github.com/acidanthera/OcBinaryData) (HfsPlus.efi, temi) | Acidanthera | Driver HFS+, grafica del menu |
+| [OcBinaryData](https://github.com/acidanthera/OcBinaryData) (temi) | Acidanthera | Grafica del menu (il suo HfsPlus.efi non è incluso) |
 | [Lilu](https://github.com/acidanthera/Lilu) | vit9696, Acidanthera | Base usata dalla maggior parte dei kext |
 | [VirtualSMC](https://github.com/acidanthera/VirtualSMC) + SMCProcessor, SMCBatteryManager | vit9696, usrsse2, Acidanthera | Emulazione SMC, sensori CPU, batteria (SMCBatteryManager ha un byte modificato, vedi `SMCBatteryManager-fix/`) |
 | [RestrictEvents](https://github.com/acidanthera/RestrictEvents) | vit9696, Acidanthera | Correzioni di sistema |
@@ -249,7 +252,7 @@ Ogni software mantiene la propria licenza: controlla quella di ciascun progetto 
 | [itlwm](https://github.com/OpenIntelWireless/itlwm) | zxystd e OpenIntelWireless | Driver Wi-Fi Intel |
 | [IntelBluetoothFirmware](https://github.com/OpenIntelWireless/IntelBluetoothFirmware) | zxystd e OpenIntelWireless | Bluetooth Intel |
 | [ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm) (GPL-2.0) | retropineaple, basato su AirportItlwm per Tahoe di [laobamac](https://github.com/laobamac) e su itlwm | Wi-Fi con AirDrop (AWDL) |
-| BTLEAdvFixup | [retropineaple](https://github.com/retropineaple) | Advertising Bluetooth LE |
+| BTLEAdvFixup (GPL-3.0) | [retropineaple](https://github.com/retropineaple) | Advertising Bluetooth LE |
 | BlueToolFixup ([BrcmPatchRAM](https://github.com/acidanthera/BrcmPatchRAM)) | Acidanthera | Correzioni dello stack Bluetooth |
 
 ### Audio e microfono
