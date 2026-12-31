@@ -33,7 +33,7 @@ Folder and file names are in Italian; this table says what each one is.
 | Folder | Contents |
 |---|---|
 | `EFI/` | The complete, stable EFI (OpenCore, kexts, SSDTs, drivers, themes). Copy it as-is to the EFI partition |
-| `TurboHWP/` | Source of a kext made for the CPU's turbo/HWP (build with `build.sh`; needs [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), not included) |
+| `TurboHWP/` | Source of the kext that lets the fast cores reach 4.4 GHz on the charger ([README](TurboHWP/README.md)). The source is 0.1.3; the compiled copies here (`EFI` and `TurboHWP/build`) are still 0.1.1, with the turbo always on when the charger is connected. Build it with `build.sh`; needs [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), not included |
 | `MicrofonoDMIC/` | Internal microphone: TGLDmic kext + audio plug-in adapted to the MateBook (`modifiche_matebook.diff`), `installa.sh` (install) / `rimuovi.sh` (remove) scripts, original sources in `src/` |
 | `Impronta/` | Moved to its own repository. Fingerprint reader in the power button (Goodix GXFP5130) for `sudo` and the lock screen: kext, SSDT, daemon, PAM module, unlock agent and the Impronta app. See [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
 | `Sensori/` | Menu bar app showing CPU, GPU, temperatures, power draw (watts) and battery. An optional tile on the desktop (off by default, turn it on in the settings) shows the CPU and SSD temperatures live, with a 10-minute chart; it is drawn by the app, it is not a macOS widget. The list of the busiest programs is read only while the menu bar panel is open; so are the speed of the two fans and six internal temperatures, which need SogliaBatteria.kext 1.1. Version 1.8 also shows the real GPU frequency, if WhateverXe reports it: all the time with the optional patch in `WhateverXe-D16/`, otherwise only while the panel is open and for a limited number of readings per boot. After a graphics hang it shows a warning in the menu bar until the next reboot, because the GPU can stay slow. `build.sh` builds it and installs it in /Applications. Shortcuts actions: read a sensor, summary, show the window (see below) |
@@ -132,7 +132,7 @@ and check the tables again. ECEnabler.kext is still in the EFI, disabled.
 (longest EC wait from 1001 ms to 2 ms). It is specific to 26.7.5 / 25G450; on another build it simply does not apply.
 The older `skip IBF SCI wait after first timeout` patch is kept, disabled.
 
-**CPU** – CpuTopologyRebuild (`ctrsmt=full`), "force HT enabled" patch, `lilucpu=16`, TurboHWP.kext.
+**CPU** – CpuTopologyRebuild (`ctrsmt=full`), "force HT enabled" patch, `lilucpu=16`, TurboHWP.kext (with 0.1.3, to be built from source, the turbo follows the performance mode switch of the Soglia Batteria app).
 
 **Battery charge limit** – SogliaBatteria.kext calls the BIOS method behind the Huawei WMI interface (`\_SB.WMI1`, `WMAA`) to
 read and set the charge thresholds; a menu bar app offers the presets. At boot it only reads. Version 1.1 also reads fans and temperatures and

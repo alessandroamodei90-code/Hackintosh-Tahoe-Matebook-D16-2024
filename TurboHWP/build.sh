@@ -2,7 +2,7 @@
 # Compila TurboHWP.kext con i Command Line Tools. SDK = https://github.com/acidanthera/MacKernelSDK, LILU = Lilu.kext DEBUG.
 set -euo pipefail
 S=$(cd "$(dirname "$0")" && pwd); LILU=${LILU:-$HOME/Downloads/Lilu.kext}/Contents/Resources
-SDK=${SDK:?indica la cartella MacKernelSDK}; N=TurboHWP; BID=local.hackintosh.TurboHWP; V=0.1.1
+SDK=${SDK:?indica la cartella MacKernelSDK}; N=TurboHWP; BID=local.hackintosh.TurboHWP; V=0.1.3
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 F=(-arch x86_64 -mkernel -nostdinc -fno-builtin -fno-common -fno-stack-protector -mmacosx-version-min=13.0 -DKERNEL -DKERNEL_PRIVATE
    -DDRIVER_PRIVATE -DAPPLE -DNeXT -DPRODUCT_NAME=$N -DMODULE_VERSION=$V -isystem "$SDK/Headers"

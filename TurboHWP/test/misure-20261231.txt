@@ -1,0 +1,81 @@
+# 31 Dec 2026, i5-12450H, charger connected. CPU package power, work per second of a synthetic load, real P/E core frequency.
+# Words: processi = threads, lavoro = work, altri = cores used by other programs, mediana = median, spento = off, priorita = EPP, core occupati = busy cores, scatti = changes, comprimi = compress.
+
+## TurboHWP 0.1.2 (EPP 0): off / on
+ 1 processi | turbo no |  10.4 W | lavoro  21129/s | 39 C | altri 0.22 | P mediana 3.39, max 3.39 GHz (528)
+ 1 processi | turbo SI |  15.4 W | lavoro  26981/s | 50 C | altri 0.15 | P mediana 4.39, max 4.39 GHz (672)
+ 2 processi | turbo no |  14.1 W | lavoro  42401/s | 45 C | altri 0.18 | P mediana 3.39, max 3.39 GHz (1061)
+ 2 processi | turbo SI |  23.2 W | lavoro  54187/s | 61 C | altri 0.16 | P mediana 4.39, max 4.39 GHz (1354)
+ 4 processi | turbo no |  22.2 W | lavoro  83638/s | 56 C | altri 0.34 | P mediana 3.39, max 3.39 GHz (2081) | E mediana 2.89, max 3.15 GHz (22)
+ 4 processi | turbo SI |  32.4 W | lavoro 101254/s | 69 C | altri 0.15 | P mediana 4.09, max 4.09 GHz (2530)
+12 processi | turbo no |  39.0 W | lavoro 209169/s | 89 C | altri 0.17 | P mediana 3.39, max 3.39 GHz (5368) | E mediana 2.89, max 2.89 GHz (3034)
+12 processi | turbo SI |  34.7 W | lavoro 161652/s | 89 C | altri 0.97 | P mediana 3.59, max 3.69 GHz (5262) | E mediana 1.20, max 2.10 GHz (1225)
+12 processi | turbo SI |  34.8 W | lavoro 176411/s | 86 C | altri 0.20 | P mediana 3.69, max 3.69 GHz (5830) | E mediana 1.20, max 1.69 GHz (1255)
+12 processi | turbo no |  34.8 W | lavoro 203448/s | 78 C | altri 0.28 | P mediana 3.39, max 3.39 GHz (5325) | E mediana 2.69, max 2.79 GHz (2847)
+
+## 0.1.3: off, EPP 0 (di prima), macOS's EPP (0.1.3), CPU-chosen level (autom.)
+ 1 processi | spento         |   9.7 W | lavoro  21249/s | 38 C | altri 0.14 | P mediana 3.39, max 3.39 GHz (425)
+ 1 processi | di prima (0)   |  14.9 W | lavoro  27226/s | 46 C | altri 0.14 | P mediana 4.39, max 4.39 GHz (545)
+ 1 processi | 0.1.3          |  11.4 W | lavoro  23467/s | 42 C | altri 0.15 | P mediana 3.79, max 3.79 GHz (470)
+ 1 processi | 0.1.3 autom.   |  15.7 W | lavoro  22763/s | 49 C | altri 1.00 | P mediana 3.79, max 3.79 GHz (455)
+12 processi | spento         |  36.7 W | lavoro 207211/s | 77 C | altri 0.17 | P mediana 3.39, max 3.39 GHz (3318) | E mediana 2.89, max 2.89 GHz (1884)
+12 processi | di prima (0)   |  39.4 W | lavoro 220840/s | 84 C | altri 0.14 | P mediana 3.79, max 3.79 GHz (3669) | E mediana 2.89, max 2.89 GHz (1873)
+12 processi | 0.1.3          |  38.9 W | lavoro 218779/s | 86 C | altri 0.17 | P mediana 3.69, max 3.79 GHz (3633) | E mediana 2.80, max 2.89 GHz (1862)
+12 processi | 0.1.3 autom.   |  38.2 W | lavoro 217488/s | 85 C | altri 0.16 | P mediana 3.69, max 3.79 GHz (3616) | E mediana 2.79, max 2.89 GHz (1840)
+12 processi | 0.1.3 autom.   |  37.6 W | lavoro 215635/s | 86 C | altri 0.16 | P mediana 3.69, max 3.79 GHz (3593) | E mediana 2.79, max 2.89 GHz (1816)
+12 processi | 0.1.3          |  34.7 W | lavoro 207951/s | 84 C | altri 0.18 | P mediana 3.49, max 3.59 GHz (3461) | E mediana 2.69, max 2.79 GHz (1758)
+12 processi | di prima (0)   |  34.8 W | lavoro 178178/s | 86 C | altri 0.14 | P mediana 3.79, max 3.79 GHz (3696) | E mediana 1.20, max 2.50 GHz (775)
+12 processi | spento         |  34.9 W | lavoro 205394/s | 82 C | altri 0.15 | P mediana 3.39, max 3.39 GHz (3321) | E mediana 2.79, max 2.89 GHz (1832)
+
+## 0.1.3: EPP sweep
+ 1 processi | epp   0 |  17.4 W | lavoro  26068/s | 60 C | altri 0.43 | P mediana 4.39, max 4.39 GHz (263)
+ 1 processi | epp  16 |  15.2 W | lavoro  26846/s | 56 C | altri 0.16 | P mediana 4.39, max 4.39 GHz (268)
+ 1 processi | epp  32 |  15.4 W | lavoro  27193/s | 61 C | altri 0.12 | P mediana 4.39, max 4.39 GHz (273)
+ 1 processi | epp  48 |  18.8 W | lavoro  26454/s | 65 C | altri 1.14 | P mediana 4.39, max 4.39 GHz (263)
+ 1 processi | epp  64 |  16.3 W | lavoro  26552/s | 55 C | altri 0.44 | P mediana 4.39, max 4.39 GHz (267)
+ 1 processi | epp  96 |  23.6 W | lavoro  26075/s | 65 C | altri 1.24 | P mediana 4.09, max 4.39 GHz (260)
+12 processi | macOS   |  34.8 W | lavoro 206049/s | 82 C | altri 0.16 | P mediana 3.39, max 3.49 GHz (2742) | E mediana 2.69, max 2.69 GHz (1401)
+12 processi | epp  96 |  34.8 W | lavoro 197232/s | 82 C | altri 0.15 | P mediana 3.49, max 3.59 GHz (2824) | E mediana 2.19, max 2.19 GHz (1153)
+12 processi | epp  64 |  34.9 W | lavoro 187170/s | 82 C | altri 0.14 | P mediana 3.59, max 3.59 GHz (2869) | E mediana 1.69, max 1.99 GHz (897)
+12 processi | epp  48 |  34.9 W | lavoro 177046/s | 85 C | altri 0.14 | P mediana 3.69, max 3.69 GHz (2929) | E mediana 1.20, max 1.54 GHz (633)
+12 processi | epp  32 |  34.9 W | lavoro 176800/s | 85 C | altri 0.14 | P mediana 3.69, max 3.69 GHz (2928) | E mediana 1.20, max 1.93 GHz (628)
+12 processi | epp  16 |  34.9 W | lavoro 176660/s | 85 C | altri 0.15 | P mediana 3.69, max 3.69 GHz (2956) | E mediana 1.20, max 1.20 GHz (609)
+12 processi | epp   0 |  34.9 W | lavoro 176746/s | 85 C | altri 0.15 | P mediana 3.69, max 3.69 GHz (2938) | E mediana 1.20, max 2.15 GHz (616)
+
+## load rule used by Soglia Batteria 1.9 (REGOLA)
+   [regola 10:09:38] core occupati 0.7 -> priorita' 0
+ 1 processi | REGOLA  |  15.1 W | lavoro  27336/s | 53 C | altri 0.15 | P mediana 4.39, max 4.39 GHz (410)
+ 4 processi | REGOLA  |  30.2 W | lavoro 101809/s | 65 C | altri 0.14 | P mediana 4.09, max 4.09 GHz (1528)
+   [regola 10:09:48] core occupati 11.8 -> priorita' -1
+12 processi | REGOLA  |  34.7 W | lavoro 209574/s | 81 C | altri 0.15 | P mediana 3.49, max 3.59 GHz (3458) | E mediana 2.74, max 2.79 GHz (1799)
+12 processi | epp   0 |  34.8 W | lavoro 178942/s | 85 C | altri 0.15 | P mediana 3.79, max 3.79 GHz (2975) | E mediana 1.20, max 1.51 GHz (622)
+12 processi | macOS   |  34.8 W | lavoro 209919/s | 80 C | altri 0.14 | P mediana 3.49, max 3.59 GHz (2750) | E mediana 2.79, max 2.79 GHz (1466)
+12 processi | REGOLA  |  34.8 W | lavoro 210044/s | 81 C | altri 0.14 | P mediana 3.49, max 3.59 GHz (3452) | E mediana 2.79, max 2.81 GHz (1819)
+   [regola 10:11:01] core occupati 1.2 -> priorita' 0
+ 1 processi | REGOLA  |  15.1 W | lavoro  26867/s | 65 C | altri 0.17 | P mediana 4.39, max 4.39 GHz (405)
+
+## Real jobs, seconds (spento = off, fisso0 = EPP 0, macOS = macOS's EPP, REGOLA = load rule)
+spento  swift 3.72 cpp 1.54 comprimi 3.07 swift 3.71
+fisso0  swift 3.06 cpp 1.46 comprimi 2.79 swift 3.06
+macOS   swift 3.49 cpp 1.48 comprimi 2.98 swift 3.46
+REGOLA  swift 3.21 cpp 1.46 comprimi 2.95 swift 3.09
+REGOLA  swift 3.03 cpp 1.47 comprimi 2.91 swift 3.11
+macOS   swift 3.50 cpp 1.49 comprimi 2.96 swift 3.45
+fisso0  swift 3.03 cpp 1.44 comprimi 2.81 swift 2.98
+spento  swift 3.72 cpp 1.52 comprimi 3.04 swift 3.70
+scatti:
+   [regola 10:14:07] core occupati 1.1 -> priorita' 0
+   [regola 10:14:12] core occupati 11.7 -> priorita' -1
+   [regola 10:14:16] core occupati 2.4 -> priorita' 0
+   [regola 10:14:21] core occupati 0.7 -> priorita' 0
+   [regola 10:14:26] core occupati 11.9 -> priorita' -1
+   [regola 10:14:30] core occupati 1.6 -> priorita' 0
+-- long parallel compile at the 35 W limit
+fisso0  cpp 4.46
+REGOLA  cpp 4.20
+macOS   cpp 4.12
+spento  cpp 4.28
+REGOLA  cpp 4.15
+fisso0  cpp 4.54
+scatti:
+   [regola 10:15:41] core occupati 11.9 -> priorita' -1

@@ -6,7 +6,10 @@
 //  level the CPU reports (56). Every other request, the E-cores and all power/thermal limits are left alone.
 //
 //  Boot-arg: -turbooff (nothing is installed).
-//  sysctl:   debug.turbohwp (status, read-only), debug.turbohwp_on (root: 0 = off now, 1 = on).
+//  The energy preference stays the one XCPM asked for (0x80): up to 0.1.2 it became 0, and with every core busy the P-cores
+//  took the 35 W budget from the E-cores (-13% work).
+//  For tests: debug.turbohwp_epp (-1 = XCPM's, default; 0-255), debug.turbohwp_desired (1 = ask for 56, default; 0 = CPU decides).
+//  sysctl:   debug.turbohwp (status, read-only), debug.turbohwp_on (any user: 0 = off now, 1 = on; used by the Soglia Batteria app).
 #include <Headers/plugin_start.hpp>
 #include <Headers/kern_api.hpp>
 #include <IOKit/IOService.h>
@@ -31,6 +34,8 @@ static PerCpu gCpu[MaxCpus];
 static const char *gStatus = "not started";
 static bool gActive;
 static int gWanted = 1;
+static int gEpp = -1, gDesired = 1;
+static bool gReload;
 static IOService *gPower;
 static IONotifier *gNotifier;
 static thread_call_t gTick;
@@ -71,7 +76,10 @@ extern "C" __attribute__((used, noinline, visibility("hidden"))) void turboApply
 		uint64_t now = 0;
 		if (cpu.state == Eligible && readMsr(MsrHwpRequest, now) &&
 		    (now & MaxDesiredMask) == ((StockRatio << 16) | (StockRatio << 8))) {
-			const uint64_t full = (now & ~(MaxDesiredMask | EppMask | PackageControl)) | (NativeLevel << 16) | (NativeLevel << 8);
+			const int epp = __atomic_load_n(&gEpp, __ATOMIC_RELAXED);
+			const uint64_t preference = epp < 0 ? now & EppMask : static_cast<uint64_t>(epp & 0xFF) << 24;
+			const uint64_t desired = __atomic_load_n(&gDesired, __ATOMIC_RELAXED) ? NativeLevel << 16 : 0;
+			const uint64_t full = (now & ~(MaxDesiredMask | EppMask | PackageControl)) | preference | desired | (NativeLevel << 8);
 			if (gWriteMsr(MsrHwpRequest, full) == 0) { cpu.original = now; cpu.adjusted = full; cpu.writes++; }
 			else cpu.state = Excluded;
 		}
@@ -108,7 +116,9 @@ static bool onAC() {
 static void tick(thread_call_param_t, thread_call_param_t) {
 	const bool want = __atomic_load_n(&gWanted, __ATOMIC_RELAXED) && onAC();
 	const bool was = __atomic_exchange_n(&gActive, want, __ATOMIC_ACQ_REL);
-	if (was && !want) gRendezvous(restoreCpu, nullptr);
+	// After a change of the test settings too: XCPM's next request is then adjusted with the new values.
+	const bool reload = __atomic_exchange_n(&gReload, false, __ATOMIC_ACQ_REL);
+	if (was && (!want || reload)) gRendezvous(restoreCpu, nullptr);
 	gStatus = want ? "active (AC)" : gWanted ? "waiting for AC" : "turned off";
 	uint64_t next;
 	clock_interval_to_deadline(5, kSecondScale, &next);
@@ -151,7 +161,21 @@ static int wantedSysctl SYSCTL_HANDLER_ARGS {
 	if (gTick && gPower) thread_call_enter(gTick);
 	return 0;
 }
-SYSCTL_PROC(_debug, OID_AUTO, turbohwp_on, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_LOCKED, nullptr, 0, wantedSysctl, "I", "TurboHWP on/off");
+SYSCTL_PROC(_debug, OID_AUTO, turbohwp_on, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_ANYBODY | CTLFLAG_LOCKED, nullptr, 0, wantedSysctl, "I", "TurboHWP on/off");
+
+static int settingSysctl SYSCTL_HANDLER_ARGS {
+	auto setting = static_cast<int *>(arg1);
+	int value = *setting;
+	const int error = sysctl_handle_int(oidp, &value, 0, req);
+	if (error || !req->newptr) return error;
+	if (setting == &gEpp ? value < -1 || value > 255 : value < 0 || value > 1) return EINVAL;
+	__atomic_store_n(setting, value, __ATOMIC_RELAXED);
+	__atomic_store_n(&gReload, true, __ATOMIC_RELEASE);
+	if (gTick && gPower) thread_call_enter(gTick);
+	return 0;
+}
+SYSCTL_PROC(_debug, OID_AUTO, turbohwp_epp, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_ANYBODY | CTLFLAG_LOCKED, &gEpp, 0, settingSysctl, "I", "TurboHWP energy preference");
+SYSCTL_PROC(_debug, OID_AUTO, turbohwp_desired, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_ANYBODY | CTLFLAG_LOCKED, &gDesired, 0, settingSysctl, "I", "TurboHWP desired level");
 
 template <typename T> static bool solve(KernelPatcher &p, const char *name, T &out) {
 	out = reinterpret_cast<T>(p.solveSymbol(KernelPatcher::KernelID, name));
@@ -209,6 +233,8 @@ static void start(KernelPatcher &patcher) {
 	if (const char *error = install(patcher)) { gStatus = error; SYSLOG("turbo", "%s", error); return; }
 	gStatus = "installed, no battery service yet";
 	sysctl_register_oid(&sysctl__debug_turbohwp_on);
+	sysctl_register_oid(&sysctl__debug_turbohwp_epp);
+	sysctl_register_oid(&sysctl__debug_turbohwp_desired);
 	if (auto match = IOService::serviceMatching("IOPMPowerSource")) {
 		gNotifier = IOService::addMatchingNotification(gIOPublishNotification, match, powerPublished, nullptr);
 		match->release();

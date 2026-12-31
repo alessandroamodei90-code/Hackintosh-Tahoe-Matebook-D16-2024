@@ -31,7 +31,7 @@ più i driver e gli strumenti usati per Windows 11 in dual boot.
 | Cartella | Cosa contiene |
 |---|---|
 | `EFI/` | EFI completa e stabile (OpenCore, kext, SSDT, driver, temi). Va copiata così com'è nella partizione EFI |
-| `TurboHWP/` | Sorgenti del kext fatto apposta per il turbo/HWP della CPU (compila con `build.sh`, serve [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), non incluso) |
+| `TurboHWP/` | Sorgenti del kext che fa arrivare i core veloci a 4,4 GHz con l'alimentatore ([README](TurboHWP/README.it.md)). I sorgenti sono della 0.1.3; le copie compilate qui (`EFI` e `TurboHWP/build`) sono ancora la 0.1.1, con il turbo sempre acceso quando l'alimentatore è collegato. Si compila con `build.sh`, serve [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK), non incluso |
 | `MicrofonoDMIC/` | Microfono interno: kext + plug-in audio TGLDmic adattati al MateBook (`modifiche_matebook.diff`), script `installa.sh` / `rimuovi.sh`, sorgenti originali in `src/` |
 | `Impronta/` | Spostato in un repository suo. Lettore d'impronte nel tasto di accensione (Goodix GXFP5130) per `sudo` e la schermata di blocco: kext, SSDT, servizio, modulo PAM, agente di sblocco e app Impronta. Vedi [GXFP5130-macOS](https://github.com/alessandroamodei90-code/GXFP5130-macOS) |
 | `Sensori/` | App nella barra dei menu che mostra CPU, GPU, temperature, consumi (watt) e batteria. Un riquadro facoltativo sulla scrivania (spento di base, si attiva dalle impostazioni) mostra in tempo reale le temperature di CPU e SSD, con un grafico di 10 minuti; lo disegna l'app, non è un widget di macOS. L'elenco dei programmi più attivi viene letto solo mentre il pannello della barra dei menu è aperto; lo stesso vale per la velocità delle due ventole e per sei temperature interne, che richiedono SogliaBatteria.kext 1.1. La versione 1.8 mostra anche la frequenza reale della GPU, se WhateverXe la comunica: sempre con la patch facoltativa in `WhateverXe-D16/`, altrimenti solo a pannello aperto e per un numero limitato di letture per avvio. Dopo un blocco della grafica mostra un avviso nella barra dei menu fino al riavvio, perché la GPU può restare lenta. `build.sh` la compila e la installa in Applicazioni. Azioni per Comandi Rapidi: leggi un sensore, riepilogo, mostra la finestra (vedi sotto) |
@@ -130,7 +130,7 @@ ECEnabler e vanno ricontrollate le tabelle. ECEnabler.kext è ancora nella EFI, 
 costava un secondo (attesa massima da 1001 ms a 2 ms). È specifica per 26.7.5 / 25G450; su un'altra versione semplicemente
 non si applica. La vecchia patch `skip IBF SCI wait after first timeout` resta, disattivata.
 
-**CPU** – CpuTopologyRebuild (`ctrsmt=full`), patch "force HT enabled", `lilucpu=16`, TurboHWP.kext.
+**CPU** – CpuTopologyRebuild (`ctrsmt=full`), patch "force HT enabled", `lilucpu=16`, TurboHWP.kext (con la 0.1.3, da compilare dai sorgenti, il turbo segue l'interruttore della modalità prestazioni dell'app Soglia Batteria).
 
 **Limite di ricarica** – SogliaBatteria.kext chiama il metodo del BIOS dietro l'interfaccia WMI di Huawei (`\_SB.WMI1`, `WMAA`) per
 leggere e impostare le soglie di ricarica; un'app nella barra dei menu offre i preset. All'avvio legge soltanto. La versione 1.1 legge anche ventole e temperature e
